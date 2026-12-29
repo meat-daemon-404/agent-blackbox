@@ -1,0 +1,36 @@
+{
+  "name": "agent-blackbox",
+  "version": "1.0.0",
+  "description": "Zero-dependency local-first Coding Agent Flight Recorder, Time-Forking Replay & Redacted .agentcast.html Exporter",
+  "type": "module",
+  "main": "./src/index.js",
+  "bin": {
+    "agent-blackbox": "./src/cli.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/cli.js serve",
+    "test": "node --test tests/*.test.js",
+    "export:demo": "node src/cli.js demo --export artifacts",
+    "verify:export": "node scripts/verify_export.mjs artifacts/auth-refresh-demo.agentcast.html artifacts/sql-nplus1-demo.agentcast.html",
+    "check": "node --check src/index.js && node --check src/cli.js && node --check src/server.js && node --check src/core/redactor.js && node --check src/core/recorder.js && node --check src/core/forker.js && node --check src/core/importers.js && node --check src/core/player-template.js && node --check src/core/exporter.js && node --check src/demo/flights.js && node --check public/app.js"
+  },
+  "keywords": [
+    "coding-agent",
+    "flight-recorder",
+    "trace-replay",
+    "time-forking",
+    "secret-redaction",
+    "observability",
+    "developer-tools",
+    "zero-dependency"
+  ],
+  "author": "meat-daemon-404",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/meat-daemon-404/agent-blackbox.git"
+  }
+}

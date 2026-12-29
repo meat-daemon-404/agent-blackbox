@@ -1,0 +1,286 @@
+/**
+ * Zero-dependency Local Workbench Server for agent-blackbox.
+ * Serves the static Cursor-styled UI in public/ plus a full JSON REST API
+ * for recording, appending steps, time-forking, comparing branches, importing JSONL,
+ * scrubbing secrets, and downloading standalone .agentcast.html replays.
+ */
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FlightRecorder, FlightStore, verifyFlightIntegrity } from './core/recorder.js';
+import { forkFlight, compareBranches } from './core/forker.js';
+import { redactFlight, redactText, scanSecrets } from './core/redactor.js';
+import { importJsonlTranscript, getDemoFlights } from './core/importers.js';
+import { exportAgentcastHtml } from './core/exporter.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_PUBLIC_DIR = path.resolve(__dirname, '../public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon'
+};
+
+function sendJson(res, status, data) {
+  const body = JSON.stringify(data, null, 2);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  res.end(body);
+}
+
+function sendError(res, status, message) {
+  sendJson(res, status, { error: message });
+}
+
+function readBody(req, limitBytes = 10 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > limitBytes) {
+        reject(new Error('Request body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if (!raw.trim()) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch (err) {
+        reject(new Error(`Invalid JSON body: ${err.message}`));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function seedDemosIfEmpty(store) {
+  const existing = store.listFlights();
+  if (existing.length === 0) {
+    for (const demo of getDemoFlights()) {
+      store.saveFlight(demo);
+    }
+  }
+}
+
+export function createServer(options = {}) {
+  const store = new FlightStore(options.storeDir || path.resolve(process.cwd(), '.agent-blackbox'));
+  const publicDir = options.publicDir || DEFAULT_PUBLIC_DIR;
+  if (options.seedDemos !== false) {
+    seedDemosIfEmpty(store);
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+      const pathname = decodeURIComponent(url.pathname);
+      const method = (req.method || 'GET').toUpperCase();
+
+      // Health
+      if (method === 'GET' && pathname === '/api/health') {
+        return sendJson(res, 200, {
+          ok: true,
+          service: 'agent-blackbox',
+          version: '1.0.0',
+          flightCount: store.listFlights().length
+        });
+      }
+
+      // List flights
+      if (method === 'GET' && pathname === '/api/flights') {
+        return sendJson(res, 200, { flights: store.listFlights() });
+      }
+
+      // Create new flight
+      if (method === 'POST' && pathname === '/api/flights') {
+        const body = await readBody(req);
+        const rec = new FlightRecorder({
+          id: body.id,
+          title: body.title || 'New Agent Flight',
+          description: body.description || '',
+          repo: body.repo || 'workspace/local',
+          agent: body.agent || 'coding-agent',
+          model: body.model || 'claude-3.7-sonnet',
+          tags: Array.isArray(body.tags) ? body.tags : []
+        });
+        if (Array.isArray(body.steps)) {
+          for (const s of body.steps) {
+            rec.recordStep(s);
+          }
+        }
+        const flight = rec.snapshot();
+        store.saveFlight(flight);
+        return sendJson(res, 201, { flight });
+      }
+
+      // Import JSONL / OpenAI / Claude transcript
+      if (method === 'POST' && pathname === '/api/import') {
+        const body = await readBody(req);
+        const imported = importJsonlTranscript(body.raw || '', {
+          format: body.format || 'auto',
+          title: body.title,
+          repo: body.repo,
+          agent: body.agent,
+          model: body.model,
+          tags: body.tags
+        });
+        store.saveFlight(imported.flight);
+        return sendJson(res, 201, imported);
+      }
+
+      // Standalone text redaction check
+      if (method === 'POST' && pathname === '/api/redact') {
+        const body = await readBody(req);
+        const redacted = redactText(String(body.text || ''), {
+          extraPatterns: Array.isArray(body.extraPatterns) ? body.extraPatterns : undefined
+        });
+        const residual = scanSecrets(redacted.text);
+        return sendJson(res, 200, { ...redacted, clean: residual.clean, residual: residual.matches });
+      }
+
+      // Reset / reload built-in demos
+      if (method === 'POST' && pathname === '/api/demos/seed') {
+        const demos = getDemoFlights();
+        for (const demo of demos) {
+          store.saveFlight(demo);
+        }
+        return sendJson(res, 200, { seeded: demos.map((d) => d.id) });
+      }
+
+      // /api/flights/:id...
+      const flightMatch = pathname.match(/^\/api\/flights\/([^/]+)(?:\/(.*))?$/);
+      if (flightMatch) {
+        const flightId = flightMatch[1];
+        const sub = flightMatch[2] || '';
+
+        if (method === 'GET' && sub === '') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const integrity = verifyFlightIntegrity(flight);
+          const scan = scanSecrets(JSON.stringify(flight));
+          return sendJson(res, 200, { flight, integrity, secretScan: scan });
+        }
+
+        if (method === 'DELETE' && sub === '') {
+          const deleted = store.deleteFlight(flightId);
+          if (!deleted) return sendError(res, 404, `Flight not found: ${flightId}`);
+          return sendJson(res, 200, { deleted: true, id: flightId });
+        }
+
+        if (method === 'POST' && sub === 'steps') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const body = await readBody(req);
+          const rec = FlightRecorder.fromJSON(flight);
+          const step = rec.recordStep(body, body.branchId || flight.activeBranchId);
+          const updated = rec.snapshot();
+          store.saveFlight(updated);
+          return sendJson(res, 201, { step, flight: updated });
+        }
+
+        if (method === 'POST' && sub === 'fork') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const body = await readBody(req);
+          const { flight: updated, branch } = forkFlight(flight, {
+            sourceBranchId: body.sourceBranchId,
+            atStep: body.atStep,
+            includeStep: Boolean(body.includeStep),
+            newBranchId: body.newBranchId,
+            name: body.name,
+            label: body.label,
+            model: body.model,
+            note: body.note,
+            inject: body.inject,
+            steps: body.steps
+          });
+          store.saveFlight(updated);
+          return sendJson(res, 201, { branch, flight: updated });
+        }
+
+        if (method === 'GET' && sub === 'compare') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const branchA = url.searchParams.get('a') || flight.branches[0]?.id;
+          const branchB = url.searchParams.get('b') || flight.branches[flight.branches.length - 1]?.id;
+          const diff = compareBranches(flight, branchA, branchB);
+          return sendJson(res, 200, diff);
+        }
+
+        if (method === 'POST' && sub === 'redact') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const { flight: redacted, report } = redactFlight(flight);
+          store.saveFlight(redacted);
+          return sendJson(res, 200, { flight: redacted, report });
+        }
+
+        if (method === 'GET' && sub === 'export') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const theme = url.searchParams.get('theme') === 'light' ? 'light' : 'dark';
+          const result = exportAgentcastHtml(flight, { defaultTheme: theme });
+          const download = url.searchParams.get('download') === '1';
+          const headers = {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Agent-Blackbox-Redactions': String(result.redactionReport.totalRedactions)
+          };
+          if (download) {
+            headers['Content-Disposition'] = `attachment; filename="${flightId.replace(/[^a-zA-Z0-9._-]/g, '_')}.agentcast.html"`;
+          }
+          res.writeHead(200, headers);
+          res.end(result.html);
+          return;
+        }
+      }
+
+      // Static files from public/
+      if (method === 'GET' || method === 'HEAD') {
+        const relPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+        const resolved = path.resolve(publicDir, relPath);
+        if (!resolved.startsWith(path.resolve(publicDir))) {
+          return sendError(res, 403, 'Forbidden');
+        }
+        if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+          const ext = path.extname(resolved).toLowerCase();
+          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+          if (method === 'HEAD') return res.end();
+          return fs.createReadStream(resolved).pipe(res);
+        }
+        // Fallback to index.html for SPA routes
+        const indexPath = path.join(publicDir, 'index.html');
+        if (fs.existsSync(indexPath)) {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          if (method === 'HEAD') return res.end();
+          return fs.createReadStream(indexPath).pipe(res);
+        }
+      }
+
+      return sendError(res, 404, `Not found: ${method} ${pathname}`);
+    } catch (err) {
+      return sendError(res, 400, err.message || String(err));
+    }
+  });
+
+  server.store = store;
+  return server;
+}

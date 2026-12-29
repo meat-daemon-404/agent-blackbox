@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>agent-blackbox — Coding Agent Flight Recorder</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="workbench">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <circle cx="9.5" cy="12" r="2.5"></circle>
+            <path d="M14 9h4M14 12h4M14 15h3"></path>
+          </svg>
+        </div>
+        <span class="brand-name">agent-blackbox</span>
+        <span class="brand-tag">local-first</span>
+      </div>
+
+      <div class="topbar-center" id="active-flight-bar">
+        <span class="active-title" id="topbar-title">Select a flight</span>
+        <span class="chip mono" id="topbar-repo"></span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn ghost" id="btn-theme" type="button" title="Toggle Dark / Light theme (T)">Light</button>
+        <button class="btn secondary" id="btn-open-import" type="button">Import JSONL</button>
+        <button class="btn secondary" id="btn-open-new" type="button">+ New Flight</button>
+        <button class="btn primary" id="btn-export-html" type="button">Export .agentcast.html</button>
+      </div>
+    </header>
+
+    <!-- Main 3-column IDE Layout -->
+    <div class="shell">
+      <!-- Flights Sidebar -->
+      <aside class="sidebar">
+        <div class="pane-head">
+          <span class="pane-label">Recorded Flights</span>
+          <button class="mini-btn" id="btn-seed-demos" type="button" title="Reload built-in demos">Demos</button>
+        </div>
+        <div class="search-box">
+          <input id="flight-search" type="search" placeholder="Filter flights..." aria-label="Filter flights" />
+        </div>
+        <div class="flight-list" id="flight-list"></div>
+        <div class="sidebar-foot mono">
+          <span id="store-stats">0 flights</span>
+          <span>SHA-256 · 0-CDN</span>
+        </div>
+      </aside>
+
+      <!-- Workspace Center + Right -->
+      <main class="workspace">
+        <!-- Flight Control Deck -->
+        <section class="deck">
+          <div class="deck-row">
+            <div class="branch-tabs" id="branch-tabs"></div>
+            <div class="deck-actions">
+              <button class="badge-btn" id="badge-integrity" type="button">Chain OK</button>
+              <button class="badge-btn" id="badge-secrets" type="button">Scan</button>
+              <button class="btn secondary sm" id="btn-open-step" type="button">+ Step</button>
+              <button class="btn secondary sm" id="btn-open-fork" type="button">Fork @ #N</button>
+              <div class="segmented">
+                <button class="seg-btn active" id="tab-replay" type="button">Replay</button>
+                <button class="seg-btn" id="tab-diff" type="button">Branch Diff</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-row" id="kpi-row"></div>
+
+          <div class="transport-row">
+            <div class="transport-btns">
+              <button class="icon-btn" id="btn-restart" type="button" title="First step">|&lt;</button>
+              <button class="icon-btn" id="btn-prev" type="button" title="Previous (Left Arrow)">&lt;</button>
+              <button class="btn primary sm" id="btn-play" type="button">Play</button>
+              <button class="icon-btn" id="btn-next" type="button" title="Next (Right Arrow)">&gt;</button>
+              <div class="speed-pills" id="speed-pills">
+                <button class="speed-pill active" data-speed="1" type="button">1x</button>
+                <button class="speed-pill" data-speed="2" type="button">2x</button>
+                <button class="speed-pill" data-speed="4" type="button">4x</button>
+              </div>
+            </div>
+            <input class="scrubber" id="scrubber" type="range" min="0" max="0" value="0" aria-label="Scrub steps" />
+            <span class="scrub-label mono" id="scrub-label">0 / 0</span>
+          </div>
+
+          <div class="sparkline-box">
+            <div class="spark-legend mono">
+              <span><i class="dot" style="background:#f54e00"></i>Tokens</span>
+              <span><i class="dot" style="background:#9fbbe0"></i>Latency</span>
+              <span id="spark-fork-label"></span>
+            </div>
+            <svg id="sparkline" viewBox="0 0 1000 72" preserveAspectRatio="none"></svg>
+          </div>
+        </section>
+
+        <!-- Replay Panes -->
+        <section class="replay-panes" id="replay-panes">
+          <div class="pane">
+            <div class="pane-head">
+              <span class="pane-label">Timeline</span>
+              <span class="pane-label mono" id="timeline-meta"></span>
+            </div>
+            <div class="timeline-scroll" id="timeline-list"></div>
+          </div>
+
+          <div class="pane">
+            <div class="pane-head">
+              <span class="pane-label">Step Inspector</span>
+              <div class="inline-actions">
+                <button class="mini-btn" id="btn-fork-current" type="button">Fork Here</button>
+                <button class="mini-btn" id="btn-copy-step" type="button">Copy JSON</button>
+              </div>
+            </div>
+            <div class="inspector-scroll" id="inspector-body"></div>
+          </div>
+        </section>
+
+        <!-- Branch Diff View -->
+        <section class="diff-panes hidden" id="diff-panes">
+          <div class="diff-banner" id="diff-banner"></div>
+          <div class="diff-kpis" id="diff-kpis"></div>
+          <div class="pane">
+            <div class="pane-head">
+              <span class="pane-label">Aligned Step Divergence</span>
+              <div class="inline-actions" id="diff-selectors"></div>
+            </div>
+            <div class="table-scroll">
+              <table class="diff-table">
+                <thead>
+                  <tr>
+                    <th style="width:50px">#</th>
+                    <th style="width:92px">Status</th>
+                    <th id="diff-th-a">Branch A</th>
+                    <th id="diff-th-b">Branch B</th>
+                  </tr>
+                </thead>
+                <tbody id="diff-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modal: New Flight -->
+  <div class="modal-bg" id="modal-new">
+    <div class="modal">
+      <div class="pane-head">
+        <span class="pane-label">New Recorded Flight</span>
+        <button class="mini-btn" data-close="modal-new" type="button">Close</button>
+      </div>
+      <form class="modal-body" id="form-new-flight">
+        <label class="field"><span>Title</span><input name="title" required placeholder="Fix websocket reconnect leak" /></label>
+        <div class="field-grid">
+          <label class="field"><span>Repo</span><input name="repo" value="workspace/local" /></label>
+          <label class="field"><span>Agent</span><input name="agent" value="cursor-agent" /></label>
+        </div>
+        <div class="field-grid">
+          <label class="field"><span>Model</span><input name="model" value="claude-3.7-sonnet" /></label>
+          <label class="field"><span>Tags (comma)</span><input name="tags" placeholder="debug, node" /></label>
+        </div>
+        <label class="field"><span>Initial Prompt Step</span><textarea name="prompt" rows="3" placeholder="Investigate why reconnect timers double on close..."></textarea></label>
+        <div class="modal-actions">
+          <button class="btn secondary" data-close="modal-new" type="button">Cancel</button>
+          <button class="btn primary" type="submit">Create Flight</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Append Step -->
+  <div class="modal-bg" id="modal-step">
+    <div class="modal">
+      <div class="pane-head">
+        <span class="pane-label">Append Step Event</span>
+        <button class="mini-btn" data-close="modal-step" type="button">Close</button>
+      </div>
+      <form class="modal-body" id="form-add-step">
+        <div class="field-grid">
+          <label class="field"><span>Type</span>
+            <select name="type">
+              <option value="prompt">prompt</option>
+              <option value="thought">thought</option>
+              <option value="tool_call">tool_call</option>
+              <option value="tool_result">tool_result</option>
+              <option value="file_patch">file_patch</option>
+              <option value="test_run">test_run</option>
+              <option value="error">error</option>
+              <option value="decision">decision</option>
+            </select>
+          </label>
+          <label class="field"><span>Exit Code (optional)</span><input name="exitCode" type="number" placeholder="0 or 1" /></label>
+        </div>
+        <label class="field"><span>Title</span><input name="title" required placeholder="Run unit test suite" /></label>
+        <label class="field"><span>Content / Reasoning</span><textarea name="content" rows="3"></textarea></label>
+        <label class="field"><span>Unified Patch (optional)</span><textarea name="patch" rows="3" placeholder="@@ -1,3 +1,4 @@ ..."></textarea></label>
+        <label class="field"><span>Tool Output (optional)</span><textarea name="output" rows="2"></textarea></label>
+        <div class="field-grid">
+          <label class="field"><span>Tokens (in / out)</span>
+            <div class="field-grid tight">
+              <input name="tokensIn" type="number" value="400" min="0" />
+              <input name="tokensOut" type="number" value="120" min="0" />
+            </div>
+          </label>
+          <label class="field"><span>Latency (ms)</span><input name="latencyMs" type="number" value="650" min="0" /></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn secondary" data-close="modal-step" type="button">Cancel</button>
+          <button class="btn primary" type="submit">Record Step</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Time-Fork -->
+  <div class="modal-bg" id="modal-fork">
+    <div class="modal">
+      <div class="pane-head">
+        <span class="pane-label">Time-Fork Branch @ Step N</span>
+        <button class="mini-btn" data-close="modal-fork" type="button">Close</button>
+      </div>
+      <form class="modal-body" id="form-fork">
+        <div class="field-grid">
+          <label class="field"><span>Fork at Step Index</span><input name="atStep" id="fork-at-step" type="number" min="0" value="0" required /></label>
+          <label class="field"><span>Alternate Model</span><input name="model" value="claude-3.7-sonnet" /></label>
+        </div>
+        <label class="field"><span>New Branch Name</span><input name="name" placeholder="Branch C · Alternate Fix" required /></label>
+        <label class="field"><span>Fork Hypothesis / Note</span><input name="note" placeholder="Try single-pass map instead of retry loop" /></label>
+        <div class="field-grid">
+          <label class="field"><span>Injected Step Type</span>
+            <select name="injectType">
+              <option value="decision">decision</option>
+              <option value="prompt">prompt</option>
+              <option value="file_patch">file_patch</option>
+              <option value="test_run">test_run</option>
+            </select>
+          </label>
+          <label class="field"><span>Injected Exit Code</span><input name="injectExit" type="number" placeholder="0" /></label>
+        </div>
+        <label class="field"><span>Injected Step Title</span><input name="injectTitle" required placeholder="Switch to deterministic lock" /></label>
+        <label class="field"><span>Injected Content</span><textarea name="injectContent" rows="3" placeholder="Alternate strategy injected right at fork point..."></textarea></label>
+        <div class="modal-actions">
+          <button class="btn secondary" data-close="modal-fork" type="button">Cancel</button>
+          <button class="btn primary" type="submit">Create Fork</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Import JSONL -->
+  <div class="modal-bg" id="modal-import">
+    <div class="modal">
+      <div class="pane-head">
+        <span class="pane-label">Import JSONL / OpenAI / Claude Trace</span>
+        <button class="mini-btn" data-close="modal-import" type="button">Close</button>
+      </div>
+      <form class="modal-body" id="form-import">
+        <div class="field-grid">
+          <label class="field"><span>Flight Title</span><input name="title" placeholder="Imported coding session" /></label>
+          <label class="field"><span>Format</span>
+            <select name="format">
+              <option value="auto">Auto-detect</option>
+              <option value="generic">Generic JSONL</option>
+              <option value="openai">OpenAI Chat/Tool</option>
+              <option value="claude">Claude Messages</option>
+            </select>
+          </label>
+        </div>
+        <label class="field"><span>Paste JSONL lines (or JSON array)</span>
+          <textarea name="raw" rows="8" required placeholder='{"type":"prompt","title":"Fix bug","content":"..."}'></textarea>
+        </label>
+        <div class="modal-actions">
+          <button class="btn secondary" data-close="modal-import" type="button">Cancel</button>
+          <button class="btn primary" type="submit">Import Flight</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Secret Scan & Redaction -->
+  <div class="modal-bg" id="modal-secrets">
+    <div class="modal">
+      <div class="pane-head">
+        <span class="pane-label">Secret Redaction Audit</span>
+        <button class="mini-btn" data-close="modal-secrets" type="button">Close</button>
+      </div>
+      <div class="modal-body" id="secrets-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

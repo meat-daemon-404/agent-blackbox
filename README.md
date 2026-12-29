@@ -1,0 +1,104 @@
+# agent-blackbox
+
+> **Local-first Coding Agent Flight Recorder, Time-Forking Replay & Redacted `.agentcast.html` Exporter** — pure Node.js ESM, zero external npm dependencies, zero CDNs.
+
+Record coding-agent sessions as SHA-256 content-addressed step chains, **fork any recorded run at step `N`** to test an alternate strategy or model, compare branches side by side (outcome shift, token savings, latency delta, divergence index), and export **single-file, secret-redacted `.agentcast.html`** interactive replays that work offline anywhere.
+
+---
+
+## Features
+
+- **Content-Addressed Flight Recorder (`src/core/recorder.js`)**
+  - Ordered SHA-256 hash-chained step events: `prompt`, `thought`, `tool_call`, `tool_result`, `file_patch`, `test_run`, `error`, `decision`
+  - Tracks canonical `contentHash`, `prevHash`, `stepHash`, token usage, latency (`ms`), unified diff stats, exit codes, and model metadata
+  - Built-in tamper detection (`verifyFlightIntegrity`) and local content-addressed object store (`.agent-blackbox/`)
+- **Automatic Secret Redactor (`src/core/redactor.js`)**
+  - Scrubs OpenAI (`sk-*`), Anthropic (`sk-ant-*`), GitHub (`ghp_*`, `gho_*`, `github_pat_*`), AWS keys (`AKIA*`, `aws_secret_access_key`), Slack tokens, Google/Stripe keys, Bearer tokens, JWTs, URL credentials, PEM private keys, `.env` assignments, JSON secret fields, and emails
+  - Runs automatically and strictly verifies zero residual matches **before** generating any `.agentcast.html`
+- **Time-Forking & Branch Diff (`src/core/forker.js`)**
+  - Fork any branch at step index `N` while preserving exact prefix hash lineage (`forkPoint`, `forkBaseHash`)
+  - Side-by-side comparison metrics: outcome shift (`FAIL -> PASS`), token & latency savings `%`, estimated cost delta, step divergence table, touched file delta
+- **Zero-CDN `.agentcast.html` Exporter (`src/core/exporter.js`, `src/core/player-template.js`)**
+  - Single self-contained HTML file with Play/Pause/Scrub timeline, `1x/2x/4x` speed, clickable token & latency SVG sparkline, unified diff viewer, SHA-256 hash inspector, branch diff switcher, redaction audit modal, and keyboard shortcuts (`Space`, `Left`/`Right`, `1`/`2`/`4`, `D`, `T`, `R`)
+  - Styled with Cursor's sleek dark editor palette (default) and a 1-click toggle to Cursor's warm-cream editorial light theme (`DESIGN.md`)
+- **Multi-Format Importers & Realistic Demos (`src/core/importers.js`, `src/demo/flights.js`)**
+  - Auto-detects generic JSONL, OpenAI Chat/Responses tool logs, and Claude/Anthropic `tool_use` / `tool_result` transcripts
+  - Ships 2 built-in multi-branch demo flights:
+    1. `auth-refresh-race-debug` — Naive retry loop (`FAIL`) vs forked single-flight Promise mutex (`PASS`)
+    2. `sql-nplus1-refactor` — `Promise.all` pool exhaustion (`FAIL`) vs forked batched `ANY($1)` query (`PASS`)
+- **Local Workbench Server & CLI (`src/server.js`, `src/cli.js`, `public/`)**
+  - Pure `node:http` REST API + zero-CDN SPA workbench to browse flights, record steps live, import JSONL, fork at any step, inspect redactions, and export `.agentcast.html`
+
+---
+
+## Quick Start
+
+Requires **Node.js >= 20** (zero `npm install` needed).
+
+```bash
+# 1. Seed built-in multi-branch demos & export standalone HTML replays
+node src/cli.js demo --export artifacts
+
+# 2. Launch the local Flight Recorder Workbench (http://127.0.0.1:4747)
+node src/cli.js serve
+
+# 3. Verify integrity of a recorded flight
+node src/cli.js verify auth-refresh-race-debug
+
+# 4. Fork an existing flight at step #6
+node src/cli.js fork auth-refresh-race-debug --at 6 --name "Branch C · Epoch Guard" --inject-json '{"type":"decision","title":"Add generation epoch","content":"Guard stale refresh writes"}'
+
+# 5. Export any flight to a redacted, offline .agentcast.html replay
+node src/cli.js export auth-refresh-race-debug --out artifacts/my-flight.agentcast.html
+
+# 6. Scrub secrets directly from a transcript file
+node src/cli.js redact raw-session.jsonl --out safe-session.jsonl
+```
+
+---
+
+## Sample Artifacts
+
+Pre-generated, verified zero-CDN offline replays live in [`artifacts/`](./artifacts/):
+
+- [`artifacts/auth-refresh-demo.agentcast.html`](./artifacts/auth-refresh-demo.agentcast.html) — Multi-branch OAuth2 concurrent refresh race trace (secrets scrubbed pre-export)
+- [`artifacts/sql-nplus1-demo.agentcast.html`](./artifacts/sql-nplus1-demo.agentcast.html) — Multi-branch PostgreSQL N+1 refactor trace (`101 -> 3` SQL queries)
+
+Verify embedded JS syntax, zero external URLs, and zero residual secrets:
+
+```bash
+npm run check
+npm test
+npm run verify:export
+```
+
+---
+
+## Architecture
+
+```
+src/
+  index.js                 Public ESM library exports
+  cli.js                   CLI: record | fork | export | redact | serve | demo | list | verify
+  server.js                Zero-dependency HTTP REST API + static UI server
+  core/
+    redactor.js            16-rule secret scrubber + residual scanner
+    recorder.js            SHA-256 content-addressed step chain & FlightStore
+    forker.js              Time-forking engine & branch comparison diff analyzer
+    importers.js           Generic JSONL / OpenAI / Claude log auto-importer
+    player-template.js     Zero-CDN standalone .agentcast.html player template
+    exporter.js            Safe JSON escaping, strict redaction & HTML bundler
+  demo/
+    flights.js             Two realistic multi-branch demo flights
+public/                    Local workbench SPA (Cursor dark editor + warm light editorial)
+tests/                     node:test suite (redactor, recorder, forker, importers, exporter, HTTP API)
+scripts/
+  verify_export.mjs        Validates 0 CDNs, 0 residual secrets & node --check on inline player JS
+  screenshot.py            Playwright 1440x900 visual QA capture
+```
+
+---
+
+## License
+
+[MIT](./LICENSE)
