@@ -4,10 +4,9 @@
  * Zero external CDNs, zero runtime network calls.
  */
 
-import fs from 'node:fs';
 import path from 'node:path';
 import { redactFlight, scanSecrets } from './redactor.js';
-import { computeBranchMetrics, verifyFlightIntegrity } from './recorder.js';
+import { atomicWriteFileSync, computeBranchMetrics, verifyFlightIntegrity } from './recorder.js';
 import { compareBranches } from './forker.js';
 import { renderPlayerHtml } from './player-template.js';
 
@@ -71,9 +70,17 @@ export function exportAgentcastHtml(rawFlight, options = {}) {
 
   const payloadJson = safeJsonForScript(bundle);
   if (options.strictVerify !== false) {
-    const residual = scanSecrets(JSON.stringify(flight));
+    const serialized = JSON.stringify(flight);
+    const residual = scanSecrets(serialized);
     if (!residual.clean) {
       throw new Error(`Redaction verification failed — residual patterns detected: ${residual.matches.map((m) => m.ruleId).join(', ')}`);
+    }
+    if (Array.isArray(options.extraRedactPatterns)) {
+      for (const secret of options.extraRedactPatterns) {
+        if (typeof secret === 'string' && secret.length >= 4 && serialized.includes(secret)) {
+          throw new Error('Redaction verification failed — custom pattern remained in exported payload.');
+        }
+      }
     }
   }
 
@@ -94,8 +101,6 @@ export function exportAgentcastHtml(rawFlight, options = {}) {
  */
 export function writeAgentcastFile(flight, outPath, options = {}) {
   const result = exportAgentcastHtml(flight, options);
-  const abs = path.resolve(outPath);
-  fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, result.html, 'utf8');
+  const abs = atomicWriteFileSync(outPath, result.html);
   return { ...result, outPath: abs, bytes: Buffer.byteLength(result.html, 'utf8') };
 }

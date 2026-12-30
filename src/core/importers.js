@@ -248,20 +248,35 @@ export function importJsonlTranscript(rawText, options = {}) {
     throw new Error('Cannot import empty transcript.');
   }
 
+  const skippedLines = [];
   let entries = [];
   if (trimmed.startsWith('[')) {
     const parsed = JSON.parse(trimmed);
     if (!Array.isArray(parsed)) throw new Error('JSON array expected.');
     entries = parsed;
   } else {
-    const lines = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const lines = trimmed.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
     for (let i = 0; i < lines.length; i += 1) {
       try {
-        entries.push(JSON.parse(lines[i]));
+        const parsedLine = JSON.parse(lines[i]);
+        if (parsedLine && typeof parsedLine === 'object' && !Array.isArray(parsedLine)) {
+          entries.push(parsedLine);
+        } else if (options.skipInvalidLines) {
+          skippedLines.push({ line: i + 1, reason: 'Expected JSON object entry' });
+        } else {
+          throw new Error('Expected JSON object entry');
+        }
       } catch (err) {
-        throw new Error(`Invalid JSONL on line ${i + 1}: ${err.message}`);
+        if (options.skipInvalidLines) {
+          skippedLines.push({ line: i + 1, reason: err.message });
+        } else {
+          throw new Error(`Invalid JSONL on line ${i + 1}: ${err.message}`);
+        }
       }
     }
+  }
+  if (entries.length === 0) {
+    throw new Error('No valid transcript entries found to import.');
   }
 
   const format = !options.format || options.format === 'auto' ? detectTraceFormat(entries) : options.format;
@@ -285,7 +300,7 @@ export function importJsonlTranscript(rawText, options = {}) {
     rec.recordStep(step);
   }
 
-  return { flight: rec.snapshot(), format, importedSteps: steps.length };
+  return { flight: rec.snapshot(), format, importedSteps: steps.length, skippedLines };
 }
 
 export { getDemoFlights };

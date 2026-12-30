@@ -47,28 +47,39 @@ function readBody(req, limitBytes = 10 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
+    let settled = false;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
     req.on('data', (chunk) => {
       total += chunk.length;
       if (total > limitBytes) {
-        reject(new Error('Request body too large'));
+        const err = new Error('Request body too large');
+        err.statusCode = 413;
+        fail(err);
         req.destroy();
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (settled) return;
       const raw = Buffer.concat(chunks).toString('utf8');
       if (!raw.trim()) {
+        settled = true;
         resolve({});
         return;
       }
       try {
+        settled = true;
         resolve(JSON.parse(raw));
       } catch (err) {
-        reject(new Error(`Invalid JSON body: ${err.message}`));
+        fail(new Error(`Invalid JSON body: ${err.message}`));
       }
     });
-    req.on('error', reject);
+    req.on('error', fail);
   });
 }
 
@@ -91,7 +102,12 @@ export function createServer(options = {}) {
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
-      const pathname = decodeURIComponent(url.pathname);
+      let pathname;
+      try {
+        pathname = decodeURIComponent(url.pathname);
+      } catch {
+        return sendError(res, 400, 'Malformed URL encoding.');
+      }
       const method = (req.method || 'GET').toUpperCase();
 
       // Health
@@ -200,6 +216,9 @@ export function createServer(options = {}) {
           const flight = store.loadFlight(flightId);
           if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
           const body = await readBody(req);
+          if (typeof body.atStep === 'boolean' || body.atStep === '' || body.atStep === null || body.atStep === undefined) {
+            return sendError(res, 400, 'atStep must be an integer step index.');
+          }
           const { flight: updated, branch } = forkFlight(flight, {
             sourceBranchId: body.sourceBranchId,
             atStep: body.atStep,
@@ -256,20 +275,27 @@ export function createServer(options = {}) {
       // Static files from public/
       if (method === 'GET' || method === 'HEAD') {
         const relPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-        const resolved = path.resolve(publicDir, relPath);
-        if (!resolved.startsWith(path.resolve(publicDir))) {
+        const publicRoot = path.resolve(publicDir);
+        const resolved = path.resolve(publicRoot, relPath);
+        if (resolved !== publicRoot && !resolved.startsWith(publicRoot + path.sep)) {
           return sendError(res, 403, 'Forbidden');
         }
         if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
           const ext = path.extname(resolved).toLowerCase();
-          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+          res.writeHead(200, {
+            'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+            'X-Content-Type-Options': 'nosniff'
+          });
           if (method === 'HEAD') return res.end();
           return fs.createReadStream(resolved).pipe(res);
         }
         // Fallback to index.html for SPA routes
-        const indexPath = path.join(publicDir, 'index.html');
+        const indexPath = path.join(publicRoot, 'index.html');
         if (fs.existsSync(indexPath)) {
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'X-Content-Type-Options': 'nosniff'
+          });
           if (method === 'HEAD') return res.end();
           return fs.createReadStream(indexPath).pipe(res);
         }
@@ -277,7 +303,8 @@ export function createServer(options = {}) {
 
       return sendError(res, 404, `Not found: ${method} ${pathname}`);
     } catch (err) {
-      return sendError(res, 400, err.message || String(err));
+      const status = Number.isInteger(err?.statusCode) ? err.statusCode : 400;
+      return sendError(res, status, err.message || String(err));
     }
   });
 

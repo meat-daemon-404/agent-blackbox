@@ -14,7 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { FlightRecorder, FlightStore, verifyFlightIntegrity } from './core/recorder.js';
+import { atomicWriteFileSync, FlightRecorder, FlightStore, verifyFlightIntegrity } from './core/recorder.js';
 import { forkFlight, compareBranches } from './core/forker.js';
 import { redactFlight, redactText, scanSecrets } from './core/redactor.js';
 import { importJsonlTranscript, getDemoFlights } from './core/importers.js';
@@ -155,11 +155,11 @@ async function main() {
       const stepData = flags['step-json']
         ? JSON.parse(flags['step-json'])
         : {
-            type: flags.type || 'thought',
-            title: flags.title || 'Recorded step',
-            content: flags.content || '',
-            exitCode: flags['exit-code'] !== undefined ? Number(flags['exit-code']) : null,
-            latencyMs: flags.latency !== undefined ? Number(flags.latency) : 0
+            type: typeof flags.type === 'string' ? flags.type : 'thought',
+            title: typeof flags.title === 'string' ? flags.title : 'Recorded step',
+            content: typeof flags.content === 'string' ? flags.content : '',
+            exitCode: typeof flags['exit-code'] === 'string' ? Number(flags['exit-code']) : null,
+            latencyMs: typeof flags.latency === 'string' ? Number(flags.latency) : 0
           };
       const rec = FlightRecorder.fromJSON(flight);
       const step = rec.recordStep(stepData, flags.branch || flight.activeBranchId);
@@ -188,21 +188,24 @@ async function main() {
   if (command === 'fork') {
     const target = positionals[0];
     const flight = loadFlightOrFile(target, store);
+    if (typeof flags.at !== 'string' || !flags.at.trim()) {
+      throw new Error('Missing or invalid --at <stepIndex>.');
+    }
     const atStep = Number(flags.at);
     if (!Number.isInteger(atStep)) {
       throw new Error('Missing or invalid --at <stepIndex>.');
     }
     const inject = flags['inject-json'] ? JSON.parse(flags['inject-json']) : undefined;
     const { flight: updated, branch } = forkFlight(flight, {
-      sourceBranchId: flags.branch,
+      sourceBranchId: typeof flags.branch === 'string' ? flags.branch : undefined,
       atStep,
-      name: flags.name,
-      model: flags.model,
-      note: flags.note,
+      name: typeof flags.name === 'string' ? flags.name : undefined,
+      model: typeof flags.model === 'string' ? flags.model : undefined,
+      note: typeof flags.note === 'string' ? flags.note : undefined,
       inject
     });
-    if (flags.out) {
-      fs.writeFileSync(path.resolve(flags.out), JSON.stringify(updated, null, 2), 'utf8');
+    if (typeof flags.out === 'string') {
+      atomicWriteFileSync(path.resolve(flags.out), JSON.stringify(updated, null, 2));
     } else {
       store.saveFlight(updated);
     }
@@ -236,8 +239,8 @@ async function main() {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.branches)) {
           const { flight, report } = redactFlight(parsed);
-          const out = flags['in-place'] ? target : flags.out;
-          if (out) fs.writeFileSync(path.resolve(out), JSON.stringify(flight, null, 2), 'utf8');
+          const out = flags['in-place'] ? target : (typeof flags.out === 'string' ? flags.out : null);
+          if (out) atomicWriteFileSync(path.resolve(out), JSON.stringify(flight, null, 2));
           else console.log(JSON.stringify(flight, null, 2));
           console.error(`[redact] Scrubbed ${report.totalRedactions} secret(s): ${JSON.stringify(report.countsByRule)}`);
           return;
@@ -245,8 +248,8 @@ async function main() {
       }
       const res = redactText(raw);
       const residual = scanSecrets(res.text);
-      const out = flags['in-place'] ? target : flags.out;
-      if (out) fs.writeFileSync(path.resolve(out), res.text, 'utf8');
+      const out = flags['in-place'] ? target : (typeof flags.out === 'string' ? flags.out : null);
+      if (out) atomicWriteFileSync(path.resolve(out), res.text);
       else process.stdout.write(res.text);
       console.error(`[redact] Scrubbed ${res.count} secret(s) | clean=${residual.clean}`);
       return;
@@ -270,8 +273,12 @@ async function main() {
   }
 
   if (command === 'serve') {
-    const port = Number(flags.port || process.env.PORT || 4747);
-    const host = flags.host || '127.0.0.1';
+    const rawPort = typeof flags.port === 'string' ? flags.port : (process.env.PORT || '4747');
+    const port = Number(rawPort);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error(`Invalid port "${rawPort}". Expected integer in 1..65535.`);
+    }
+    const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
     const server = createServer({ storeDir: store.rootDir });
     server.listen(port, host, () => {
       console.log(`agent-blackbox workbench running at http://${host}:${port}`);

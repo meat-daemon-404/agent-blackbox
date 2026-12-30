@@ -70,7 +70,15 @@ Verify embedded JS syntax, zero external URLs, and zero residual secrets:
 npm run check
 npm test
 npm run verify:export
+node scripts/bench.mjs
 ```
+
+### Hardening & Benchmark
+
+- **Atomic writes & corruption recovery**: `FlightStore` and `writeAgentcastFile` write via temp file + rename (`atomicWriteFileSync`); `listFlights({ includeWarnings: true })` skips truncated/corrupt JSON files cleanly.
+- **Path & input safety**: Rejects path-traversal/Windows-reserved flight IDs, validates 64-hex SHA-256 object hashes, enforces `path.sep` static root checks, handles malformed URL encoding (`400`), returns `413` on oversized bodies, validates `fork` `atStep` strictly (no `true -> 1` coercion), and adds `X-Content-Type-Options: nosniff`.
+- **Resilient JSONL imports**: Supports UTF-8 BOM and optional `{ skipInvalidLines: true }` for truncated transcripts.
+- **Measured throughput (`node scripts/bench.mjs`, 500 steps)**: ~`17,659 steps/s` record, `4.18 ms` SHA-256 chain verify, `20.71 ms` 500-secret redaction, `3.69 ms` `.agentcast.html` export.
 
 ---
 

@@ -123,11 +123,14 @@ function estimateCostUsd(metrics, model = '') {
  */
 export function compareBranches(flight, branchAId, branchBId) {
   const branches = flight?.branches || [];
-  const branchA = branches.find((b) => b.id === branchAId) || branches[0];
-  const branchB = branches.find((b) => b.id === branchBId) || branches[1];
+  const branchA = branchAId ? branches.find((b) => b.id === branchAId) : branches[0];
+  const branchB = branchBId ? branches.find((b) => b.id === branchBId) : branches[1];
 
-  if (!branchA || !branchB) {
-    throw new Error('Two valid branches are required for comparison.');
+  if (!branchA) {
+    throw new Error(branchAId ? `Baseline branch not found: ${branchAId}` : 'Two valid branches are required for comparison.');
+  }
+  if (!branchB) {
+    throw new Error(branchBId ? `Candidate branch not found: ${branchBId}` : 'Two valid branches are required for comparison.');
   }
 
   const metricsA = branchA.metrics || computeBranchMetrics(branchA.steps);

@@ -8,6 +8,7 @@ export {
 
 export {
   STEP_TYPES,
+  atomicWriteFileSync,
   canonicalize,
   sha256,
   normalizeTokens,

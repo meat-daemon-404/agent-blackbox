@@ -8,6 +8,35 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
+const WINDOWS_RESERVED_ID_RE = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
+
+/**
+ * Atomically writes text content to a target path via temp file + rename.
+ * Ensures crashes or interrupts never leave truncated JSON files behind.
+ * @param {string} targetPath
+ * @param {string} content
+ */
+export function atomicWriteFileSync(targetPath, content) {
+  const abs = path.resolve(targetPath);
+  const dir = path.dirname(abs);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpName = `.${path.basename(abs)}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  const tmpPath = path.join(dir, tmpName);
+  try {
+    fs.writeFileSync(tmpPath, content, 'utf8');
+    fs.renameSync(tmpPath, abs);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup errors
+    }
+    throw err;
+  }
+  return abs;
+}
+
 export const STEP_TYPES = Object.freeze([
   'prompt',
   'thought',
@@ -27,17 +56,31 @@ const STEP_TYPE_SET = new Set(STEP_TYPES);
  * @param {any} value
  * @returns {string}
  */
-export function canonicalize(value) {
-  if (value === null || typeof value !== 'object') {
+export function canonicalize(value, seen = new WeakSet()) {
+  if (value === null || typeof value === 'bigint') {
+    return typeof value === 'bigint' ? JSON.stringify(value.toString()) : 'null';
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? String(value) : 'null';
+  }
+  if (typeof value !== 'object') {
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) {
-    return '[' + value.map((item) => (item === undefined ? 'null' : canonicalize(item))).join(',') + ']';
+  if (seen.has(value)) {
+    throw new TypeError('Cannot canonicalize circular structure.');
   }
-  const keys = Object.keys(value)
-    .filter((k) => value[k] !== undefined)
-    .sort();
-  return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalize(value[k])).join(',') + '}';
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) {
+      return '[' + value.map((item) => (item === undefined ? 'null' : canonicalize(item, seen))).join(',') + ']';
+    }
+    const keys = Object.keys(value)
+      .filter((k) => value[k] !== undefined)
+      .sort();
+    return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalize(value[k], seen)).join(',') + '}';
+  } finally {
+    seen.delete(value);
+  }
 }
 
 /**
@@ -427,53 +470,96 @@ export class FlightStore {
   }
 
   flightPath(flightId) {
-    const safeId = String(flightId).replace(/[^a-zA-Z0-9._-]/g, '_');
-    return path.join(this.flightsDir, `${safeId}.json`);
+    const raw = String(flightId ?? '').trim();
+    if (!raw || raw === '.' || raw === '..' || raw.includes('..') || raw.includes('/') || raw.includes('\\')) {
+      throw new Error(`Invalid flight ID: "${flightId}"`);
+    }
+    const safeId = raw.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.+$/, '');
+    if (!safeId || WINDOWS_RESERVED_ID_RE.test(safeId)) {
+      throw new Error(`Reserved or empty flight ID: "${flightId}"`);
+    }
+    const resolved = path.resolve(this.flightsDir, `${safeId}.json`);
+    const root = path.resolve(this.flightsDir);
+    if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+      throw new Error(`Invalid flight path for ID: "${flightId}"`);
+    }
+    return resolved;
+  }
+
+  objectPath(contentHash) {
+    const hash = String(contentHash ?? '').toLowerCase();
+    if (!SHA256_HEX_RE.test(hash)) {
+      throw new Error(`Invalid SHA-256 content hash: "${contentHash}"`);
+    }
+    const prefix = hash.slice(0, 2);
+    return path.join(this.objectsDir, prefix, `${hash}.json`);
   }
 
   putObject(contentHash, payload) {
     this.ensureDirs();
-    const prefix = contentHash.slice(0, 2);
-    const dir = path.join(this.objectsDir, prefix);
-    fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, `${contentHash}.json`);
+    const file = this.objectPath(contentHash);
     if (!fs.existsSync(file)) {
-      fs.writeFileSync(file, canonicalize(payload), 'utf8');
+      atomicWriteFileSync(file, canonicalize(payload));
     }
     return file;
   }
 
   getObject(contentHash) {
-    const file = path.join(this.objectsDir, contentHash.slice(0, 2), `${contentHash}.json`);
+    const file = this.objectPath(contentHash);
     if (!fs.existsSync(file)) return null;
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+    try {
+      return JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      return null;
+    }
   }
 
   saveFlight(flight) {
+    if (!flight || typeof flight !== 'object' || !flight.id) {
+      throw new Error('Cannot save flight without an id.');
+    }
     this.ensureDirs();
     for (const branch of flight.branches || []) {
       branch.metrics = computeBranchMetrics(branch.steps || []);
       for (const step of branch.steps || []) {
-        if (step.contentHash) {
+        if (step.contentHash && SHA256_HEX_RE.test(String(step.contentHash))) {
           this.putObject(step.contentHash, stepContentPayload(step));
         }
       }
     }
     const target = this.flightPath(flight.id);
-    fs.writeFileSync(target, JSON.stringify(flight, null, 2), 'utf8');
+    atomicWriteFileSync(target, JSON.stringify(flight, null, 2));
     return target;
   }
 
   loadFlight(flightId) {
-    const target = this.flightPath(flightId);
+    let target;
+    try {
+      target = this.flightPath(flightId);
+    } catch {
+      return null;
+    }
     if (!fs.existsSync(target)) {
       return null;
     }
-    return JSON.parse(fs.readFileSync(target, 'utf8'));
+    try {
+      const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.branches)) {
+        throw new Error('Malformed flight document (missing branches array).');
+      }
+      return parsed;
+    } catch (err) {
+      throw new Error(`Corrupt flight file for "${flightId}": ${err.message}`);
+    }
   }
 
   deleteFlight(flightId) {
-    const target = this.flightPath(flightId);
+    let target;
+    try {
+      target = this.flightPath(flightId);
+    } catch {
+      return false;
+    }
     if (fs.existsSync(target)) {
       fs.unlinkSync(target);
       return true;
@@ -481,38 +567,52 @@ export class FlightStore {
     return false;
   }
 
-  listFlights() {
+  listFlights(options = {}) {
     this.ensureDirs();
     const entries = fs.readdirSync(this.flightsDir).filter((f) => f.endsWith('.json'));
-    const flights = entries.map((file) => {
-      const data = JSON.parse(fs.readFileSync(path.join(this.flightsDir, file), 'utf8'));
-      const primary = data.branches?.[0];
-      return {
-        id: data.id,
-        title: data.title,
-        description: data.description || '',
-        repo: data.repo || '',
-        agent: data.agent || '',
-        model: data.model || '',
-        tags: data.tags || [],
-        createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
-        branchCount: data.branches?.length || 0,
-        activeBranchId: data.activeBranchId,
-        redacted: Boolean(data.redaction?.redacted),
-        totalRedactions: data.redaction?.totalRedactions || 0,
-        branches: (data.branches || []).map((b) => ({
-          id: b.id,
-          name: b.name,
-          label: b.label || b.name,
-          model: b.model || data.model,
-          parentBranchId: b.parentBranchId ?? null,
-          forkPoint: b.forkPoint ?? null,
-          metrics: b.metrics || computeBranchMetrics(b.steps || [])
-        })),
-        primaryOutcome: primary?.metrics?.outcome || 'unknown'
-      };
-    });
-    return flights.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    const flights = [];
+    const warnings = [];
+    for (const file of entries) {
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(this.flightsDir, file), 'utf8'));
+        if (!data || typeof data !== 'object' || !data.id || !Array.isArray(data.branches)) {
+          warnings.push({ file, error: 'Malformed flight schema' });
+          continue;
+        }
+        const primary = data.branches[0];
+        flights.push({
+          id: data.id,
+          title: data.title,
+          description: data.description || '',
+          repo: data.repo || '',
+          agent: data.agent || '',
+          model: data.model || '',
+          tags: Array.isArray(data.tags) ? data.tags : [],
+          createdAt: data.createdAt,
+          updatedAt: data.updatedAt,
+          branchCount: data.branches.length,
+          activeBranchId: data.activeBranchId,
+          redacted: Boolean(data.redaction?.redacted),
+          totalRedactions: data.redaction?.totalRedactions || 0,
+          branches: data.branches.map((b) => ({
+            id: b.id,
+            name: b.name,
+            label: b.label || b.name,
+            model: b.model || data.model,
+            parentBranchId: b.parentBranchId ?? null,
+            forkPoint: b.forkPoint ?? null,
+            metrics: b.metrics || computeBranchMetrics(Array.isArray(b.steps) ? b.steps : [])
+          })),
+          primaryOutcome: primary?.metrics?.outcome || 'unknown'
+        });
+      } catch (err) {
+        warnings.push({ file, error: err.message });
+      }
+    }
+    flights.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    if (options.includeWarnings) {
+      return { flights, warnings };
+    }
+    return flights;
   }
 }
