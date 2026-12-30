@@ -711,14 +711,83 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
   .diff-line.meta { color: var(--muted); }
   .diff-line.ctx { color: var(--body); }
 
-  /* Branch Comparison View */
-  .diff-view {
+  /* Branch Comparison & Waterfall Views */
+  .diff-view, .waterfall-view {
     display: none;
     flex-direction: column;
     gap: 14px;
   }
-  .diff-view.visible { display: flex; }
+  .diff-view.visible, .waterfall-view.visible { display: flex; }
   .replay-view.hidden { display: none; }
+
+  .wf-card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .wf-body {
+    padding: 14px 16px;
+    overflow-x: auto;
+  }
+  .wf-svg {
+    width: 100%;
+    min-width: 720px;
+    display: block;
+  }
+  .wf-row-hit { cursor: pointer; }
+  .wf-row-hit:hover rect.wf-bg { fill: var(--card-hover); }
+  .tool-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+  .tool-chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: var(--pill);
+    background: var(--canvas-soft);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+  }
+  .sbs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--hairline);
+  }
+  .sbs-col {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .sbs-col:first-child { border-right: 1px solid var(--hairline); }
+  .sbs-col-head {
+    padding: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--canvas-soft);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .sbs-line {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    padding: 0 10px;
+    white-space: pre;
+    min-height: 18px;
+  }
+  .sbs-line.add { background: var(--diff-add-bg); color: var(--diff-add-ink); }
+  .sbs-line.del { background: var(--diff-del-bg); color: var(--diff-del-ink); }
+  .sbs-line.hunk { background: var(--diff-hunk-bg); color: var(--diff-hunk-ink); }
+  .sbs-line.empty { background: var(--canvas-soft); color: transparent; }
+  .sbs-line.ctx { color: var(--body); }
+  @media (max-width: 900px) {
+    .sbs-grid { grid-template-columns: 1fr; }
+    .sbs-col:first-child { border-right: 0; border-bottom: 1px solid var(--hairline); }
+  }
 
   .compare-summary {
     display: grid;
@@ -860,6 +929,7 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
       <button class="badge-btn verified" id="integrity-badge" type="button" title="SHA-256 chain integrity">Chain Verified</button>
       <button class="badge-btn redacted" id="redaction-badge" type="button" title="View secret redaction report">Redacted</button>
       <button class="chip-btn active" id="view-replay-btn" type="button">Replay</button>
+      <button class="chip-btn" id="view-waterfall-btn" type="button">Waterfall</button>
       <button class="chip-btn" id="view-diff-btn" type="button">Branch Diff</button>
       <button class="chip-btn" id="theme-toggle-btn" type="button" title="Toggle Dark / Light theme (T)">Theme</button>
     </div>
@@ -916,9 +986,36 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
     </section>
   </main>
 
+  <section class="waterfall-view" id="waterfall-view">
+    <div class="compare-summary" id="stats-strip"></div>
+    <div class="wf-card">
+      <div class="pane-header">
+        <span class="pane-title">SVG Latency Waterfall &amp; Flamegraph</span>
+        <span class="pane-title" id="wf-branch-meta"></span>
+      </div>
+      <div class="wf-body">
+        <svg class="wf-svg" id="waterfall-svg" role="img" aria-label="Step latency waterfall chart"></svg>
+      </div>
+    </div>
+    <div class="wf-card">
+      <div class="pane-header">
+        <span class="pane-title">Tool Call Frequency</span>
+        <span class="pane-title" id="wf-tool-total"></span>
+      </div>
+      <div class="tool-chips" id="wf-tool-chips"></div>
+    </div>
+  </section>
+
   <section class="diff-view" id="diff-view">
     <div class="compare-banner" id="compare-banner"></div>
     <div class="compare-summary" id="compare-summary"></div>
+    <div class="wf-card" id="patch-sbs-card">
+      <div class="pane-header">
+        <span class="pane-title">Side-by-Side Unified Patch Diff</span>
+        <span class="pane-title" id="patch-sbs-meta"></span>
+      </div>
+      <div class="sbs-grid" id="patch-sbs-grid"></div>
+    </div>
     <div class="compare-table-wrap">
       <table class="compare-table">
         <thead>
@@ -935,8 +1032,8 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
   </section>
 
   <footer class="footer-bar">
-    <span>agent-blackbox · zero-CDN offline .agentcast.html replay</span>
-    <span>Keys: Space play · Left/Right step · 1/2/4 speed · D diff · T theme · R redactions</span>
+    <span>agent-blackbox v2.0 · zero-CDN offline .agentcast.html replay</span>
+    <span>Keys: Space play · Left/Right step · 1/2/4 speed · W waterfall · D diff · T theme · R redactions</span>
   </footer>
 </div>
 
@@ -959,6 +1056,8 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
   const integrity = bundle.integrity || { valid: true };
   const redactionReport = bundle.redactionReport || { totalRedactions: 0, countsByRule: {} };
   const comparison = bundle.comparison || null;
+  const flightStats = bundle.flight_stats || null;
+  const waterfallByBranch = bundle.waterfallByBranch || {};
 
   const state = {
     branchId: flight.activeBranchId || (flight.branches[0] && flight.branches[0].id),
@@ -1069,6 +1168,7 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
     const diffBtn = document.getElementById('view-diff-btn');
     diffBtn.style.display = comparison ? 'inline-flex' : 'none';
     diffBtn.classList.toggle('active', state.view === 'diff');
+    document.getElementById('view-waterfall-btn').classList.toggle('active', state.view === 'waterfall');
     document.getElementById('view-replay-btn').classList.toggle('active', state.view === 'replay');
   }
 
@@ -1325,8 +1425,143 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
     body.innerHTML = parts.join('');
   }
 
+  function stepColor(type) {
+    const map = {
+      prompt: '#c08532',
+      thought: '#dfa88f',
+      decision: '#e8a27a',
+      tool_call: '#9fc9a2',
+      tool_result: '#9fbbe0',
+      file_patch: '#c0a8dd',
+      test_run: '#1f8a65',
+      error: '#cf2d56'
+    };
+    return map[type] || '#9fbbe0';
+  }
+
+  function renderWaterfall() {
+    const branch = activeBranch();
+    const steps = branch.steps || [];
+    const stats = flightStats || {
+      p50LatencyMs: 0,
+      p95LatencyMs: 0,
+      maxForkDepth: 0,
+      toolCallsTotal: 0,
+      toolFrequency: [],
+      redactionHits: redactionReport.totalRedactions || 0
+    };
+    document.getElementById('stats-strip').innerHTML = [
+      '<div class="kpi-card"><span class="kpi-label">P50 Step Latency</span><span class="kpi-value">' + esc(fmtMs(stats.p50LatencyMs)) + '</span><span class="kpi-sub">median across branches</span></div>',
+      '<div class="kpi-card"><span class="kpi-label">P95 Step Latency</span><span class="kpi-value">' + esc(fmtMs(stats.p95LatencyMs)) + '</span><span class="kpi-sub">tail latency</span></div>',
+      '<div class="kpi-card"><span class="kpi-label">Max Fork Depth</span><span class="kpi-value">' + fmtNum(stats.maxForkDepth) + '</span><span class="kpi-sub">' + fmtNum((flight.branches || []).length) + ' total branch(es)</span></div>',
+      '<div class="kpi-card"><span class="kpi-label">Tool Calls</span><span class="kpi-value">' + fmtNum(stats.toolCallsTotal) + '</span><span class="kpi-sub">' + fmtNum(stats.redactionHits) + ' redaction hit(s)</span></div>'
+    ].join('');
+
+    const wfData = waterfallByBranch[branch.id] || (() => {
+      let cur = 0;
+      const spans = steps.map((s, i) => {
+        const dur = Math.max(1, Math.round(Number(s.latencyMs) || 0));
+        const sp = { index: s.index ?? i, type: s.type, title: s.title, startMs: cur, durationMs: dur, tokens: (s.tokens && s.tokens.total) || 0, exitCode: s.exitCode ?? null };
+        cur += dur;
+        return sp;
+      });
+      return { totalMs: Math.max(1, cur), spans };
+    })();
+
+    document.getElementById('wf-branch-meta').textContent = (branch.label || branch.id) + ' · ' + fmtMs(wfData.totalMs) + ' total';
+
+    const svg = document.getElementById('waterfall-svg');
+    const rowH = 30;
+    const headerH = 26;
+    const labelW = 280;
+    const chartW = 680;
+    const totalW = labelW + chartW + 24;
+    const totalH = headerH + Math.max(1, wfData.spans.length) * rowH + 14;
+    svg.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((r) => {
+      const tx = labelW + r * chartW;
+      const lbl = fmtMs(Math.round(wfData.totalMs * r));
+      return '<line x1="' + tx.toFixed(1) + '" y1="' + headerH + '" x2="' + tx.toFixed(1) + '" y2="' + (totalH - 6) + '" stroke="var(--chart-grid)" stroke-width="1"></line>' +
+             '<text x="' + tx.toFixed(1) + '" y="16" fill="var(--muted)" font-size="10" font-family="var(--font-mono)" text-anchor="' + (r === 1 ? 'end' : r === 0 ? 'start' : 'middle') + '">' + esc(lbl) + '</text>';
+    }).join('');
+
+    const rows = wfData.spans.map((sp, i) => {
+      const ry = headerH + i * rowH;
+      const bx = labelW + (sp.startMs / Math.max(1, wfData.totalMs)) * chartW;
+      const bw = Math.max(4, (sp.durationMs / Math.max(1, wfData.totalMs)) * chartW);
+      const isAct = sp.index === state.stepIndex;
+      const shortTitle = String(sp.title || '').slice(0, 32) + (String(sp.title || '').length > 32 ? '...' : '');
+      const color = sp.exitCode != null && sp.exitCode !== 0 ? '#cf2d56' : stepColor(sp.type);
+      return '<g class="wf-row-hit" data-idx="' + sp.index + '">' +
+        '<rect class="wf-bg" x="0" y="' + ry + '" width="' + totalW + '" height="' + (rowH - 2) + '" rx="4" fill="' + (isAct ? 'var(--surface-strong)' : 'transparent') + '"></rect>' +
+        '<text x="8" y="' + (ry + 18) + '" fill="var(--muted)" font-size="10" font-family="var(--font-mono)">#' + sp.index + '</text>' +
+        '<text x="34" y="' + (ry + 18) + '" fill="var(--ink)" font-size="11.5" font-family="var(--font-sans)">' + esc(shortTitle) + '</text>' +
+        '<rect x="' + bx.toFixed(1) + '" y="' + (ry + 6) + '" width="' + bw.toFixed(1) + '" height="16" rx="4" fill="' + color + '"><title>' + esc('#' + sp.index + ' ' + sp.title + ' (' + fmtMs(sp.durationMs) + ', ' + sp.tokens + ' tok)') + '</title></rect>' +
+        '<text x="' + Math.min(totalW - 8, bx + bw + 6).toFixed(1) + '" y="' + (ry + 18) + '" fill="var(--muted)" font-size="10" font-family="var(--font-mono)" text-anchor="' + (bx + bw + 52 > totalW ? 'end' : 'start') + '">' + esc(fmtMs(sp.durationMs)) + '</text>' +
+      '</g>';
+    }).join('');
+
+    let forkSvg = '';
+    if (branch.forkPoint != null && branch.forkPoint > 0 && branch.forkPoint < wfData.spans.length) {
+      const fStart = wfData.spans[branch.forkPoint].startMs;
+      const fx = labelW + (fStart / Math.max(1, wfData.totalMs)) * chartW;
+      forkSvg = '<line x1="' + fx.toFixed(1) + '" y1="' + headerH + '" x2="' + fx.toFixed(1) + '" y2="' + (totalH - 6) + '" stroke="#c0a8dd" stroke-width="1.5" stroke-dasharray="4 3"></line>';
+    }
+
+    svg.innerHTML = ticks + rows + forkSvg;
+    svg.querySelectorAll('.wf-row-hit').forEach((g) => {
+      g.addEventListener('click', () => {
+        stopPlayback();
+        state.stepIndex = Number(g.getAttribute('data-idx'));
+        state.view = 'replay';
+        renderAll();
+      });
+    });
+
+    const tools = stats.toolFrequency || [];
+    document.getElementById('wf-tool-total').textContent = fmtNum(stats.toolCallsTotal) + ' calls';
+    document.getElementById('wf-tool-chips').innerHTML = tools.length
+      ? tools.map((t) => '<span class="tool-chip">' + esc(t.tool) + ' · ' + fmtNum(t.count) + 'x</span>').join('')
+      : '<span style="color:var(--muted);font-size:12px">No tool calls recorded in this flight.</span>';
+  }
+
+  function renderSideBySidePatches() {
+    const card = document.getElementById('patch-sbs-card');
+    if (!comparison) { card.style.display = 'none'; return; }
+    const bA = flight.branches.find((b) => b.id === comparison.branchA.id);
+    const bB = flight.branches.find((b) => b.id === comparison.branchB.id);
+    const patchA = (bA && bA.steps || []).filter((s) => s.patch).map((s) => s.patch).join('\\n');
+    const patchB = (bB && bB.steps || []).filter((s) => s.patch).map((s) => s.patch).join('\\n');
+    if (!patchA && !patchB) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    const linesA = patchA ? patchA.split(/\\r?\\n/) : [];
+    const linesB = patchB ? patchB.split(/\\r?\\n/) : [];
+    const maxN = Math.max(linesA.length, linesB.length);
+    const clsOf = (line) => {
+      if (line == null) return 'empty';
+      if (line.startsWith('@@')) return 'hunk';
+      if (line.startsWith('+') && !line.startsWith('+++')) return 'add';
+      if (line.startsWith('-') && !line.startsWith('---')) return 'del';
+      return 'ctx';
+    };
+    const colA = [];
+    const colB = [];
+    for (let i = 0; i < maxN; i += 1) {
+      const la = i < linesA.length ? linesA[i] : null;
+      const lb = i < linesB.length ? linesB[i] : null;
+      colA.push('<div class="sbs-line ' + clsOf(la) + '">' + esc(la == null ? ' ' : (la || ' ')) + '</div>');
+      colB.push('<div class="sbs-line ' + clsOf(lb) + '">' + esc(lb == null ? ' ' : (lb || ' ')) + '</div>');
+    }
+    document.getElementById('patch-sbs-meta').textContent = linesA.length + ' vs ' + linesB.length + ' lines';
+    document.getElementById('patch-sbs-grid').innerHTML =
+      '<div class="sbs-col"><div class="sbs-col-head">' + esc(comparison.branchA.name) + '</div>' + colA.join('') + '</div>' +
+      '<div class="sbs-col"><div class="sbs-col-head">' + esc(comparison.branchB.name) + '</div>' + colB.join('') + '</div>';
+  }
+
   function renderComparison() {
     if (!comparison) return;
+    renderSideBySidePatches();
     const verdictMap = {
       fork_fixed_failure: 'Forked branch fixed the failing test outcome',
       fork_regressed: 'Forked branch regressed from passing baseline',
@@ -1421,8 +1656,10 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
 
   function renderAll() {
     const replayView = document.getElementById('replay-view');
+    const wfView = document.getElementById('waterfall-view');
     const diffView = document.getElementById('diff-view');
     replayView.classList.toggle('hidden', state.view !== 'replay');
+    wfView.classList.toggle('visible', state.view === 'waterfall');
     diffView.classList.toggle('visible', state.view === 'diff' && Boolean(comparison));
 
     renderHeader();
@@ -1432,6 +1669,7 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
     renderSparkline();
     renderTimeline();
     renderInspector();
+    renderWaterfall();
     renderComparison();
   }
 
@@ -1476,6 +1714,10 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
   });
   document.getElementById('view-replay-btn').addEventListener('click', () => {
     state.view = 'replay';
+    renderAll();
+  });
+  document.getElementById('view-waterfall-btn').addEventListener('click', () => {
+    state.view = 'waterfall';
     renderAll();
   });
   document.getElementById('view-diff-btn').addEventListener('click', () => {
@@ -1525,6 +1767,9 @@ export function renderPlayerHtml({ title, payloadJson, defaultTheme = 'dark' }) 
     } else if (e.key === '1' || e.key === '2' || e.key === '4') {
       state.speed = Number(e.key);
       document.querySelectorAll('.speed-btn').forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-speed')) === state.speed));
+    } else if (e.key === 'w' || e.key === 'W') {
+      state.view = state.view === 'waterfall' ? 'replay' : 'waterfall';
+      renderAll();
     } else if (e.key === 'd' || e.key === 'D') {
       if (comparison) {
         state.view = state.view === 'diff' ? 'replay' : 'diff';

@@ -33,6 +33,13 @@ export {
 } from './core/importers.js';
 
 export {
+  percentile,
+  computeMaxForkDepth,
+  buildWaterfallSpans,
+  computeFlightStats
+} from './core/stats.js';
+
+export {
   safeJsonForScript,
   exportAgentcastHtml,
   writeAgentcastFile

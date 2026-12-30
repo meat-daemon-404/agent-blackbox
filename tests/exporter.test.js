@@ -27,7 +27,7 @@ test('exportAgentcastHtml generates valid zero-CDN redacted HTML with parseable 
   const dataMatch = result.html.match(/<script id="agentcast-data" type="application\/json">([\s\S]*?)<\/script>/);
   assert.ok(dataMatch, 'missing agentcast-data JSON block');
   const parsed = JSON.parse(dataMatch[1]);
-  assert.equal(parsed.schema, 'agentcast/1.0');
+  assert.equal(parsed.schema, 'agentcast/2.0');
   assert.equal(scanSecrets(JSON.stringify(parsed.flight)).clean, true);
 
   // Verify player script parses cleanly with vm.Script

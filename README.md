@@ -18,8 +18,9 @@ Record coding-agent sessions as SHA-256 content-addressed step chains, **fork an
 - **Time-Forking & Branch Diff (`src/core/forker.js`)**
   - Fork any branch at step index `N` while preserving exact prefix hash lineage (`forkPoint`, `forkBaseHash`)
   - Side-by-side comparison metrics: outcome shift (`FAIL -> PASS`), token & latency savings `%`, estimated cost delta, step divergence table, touched file delta
-- **Zero-CDN `.agentcast.html` Exporter (`src/core/exporter.js`, `src/core/player-template.js`)**
-  - Single self-contained HTML file with Play/Pause/Scrub timeline, `1x/2x/4x` speed, clickable token & latency SVG sparkline, unified diff viewer, SHA-256 hash inspector, branch diff switcher, redaction audit modal, and keyboard shortcuts (`Space`, `Left`/`Right`, `1`/`2`/`4`, `D`, `T`, `R`)
+- **Zero-CDN `.agentcast.html` Exporter v2.0 (`src/core/exporter.js`, `src/core/player-template.js`, `src/core/stats.js`)**
+  - Single self-contained HTML file with Play/Pause/Scrub timeline, `1x/2x/4x` speed, clickable token & latency SVG sparkline, **SVG Latency Waterfall & Flamegraph (`W`)**, **Side-by-Side Unified Patch Diff (`D`)**, `flight_stats` strip (P50/P95 step latency, tool call frequency, max fork depth, redaction hits), SHA-256 hash inspector, redaction audit modal, and keyboard shortcuts (`Space`, `Left`/`Right`, `1`/`2`/`4`, `W`, `D`, `T`, `R`)
+  - Fully backwards-compatible with single-branch flights (Waterfall & `flight_stats` always enabled)
   - Styled with Cursor's sleek dark editor palette (default) and a 1-click toggle to Cursor's warm-cream editorial light theme (`DESIGN.md`)
 - **Multi-Format Importers & Realistic Demos (`src/core/importers.js`, `src/demo/flights.js`)**
   - Auto-detects generic JSONL, OpenAI Chat/Responses tool logs, and Claude/Anthropic `tool_use` / `tool_result` transcripts
@@ -42,8 +43,9 @@ node src/cli.js demo --export artifacts
 # 2. Launch the local Flight Recorder Workbench (http://127.0.0.1:4747)
 node src/cli.js serve
 
-# 3. Verify integrity of a recorded flight
+# 3. Verify integrity & inspect flight_stats (P50/P95 latency, tool frequency, fork depth)
 node src/cli.js verify auth-refresh-race-debug
+node src/cli.js stats auth-refresh-race-debug
 
 # 4. Fork an existing flight at step #6
 node src/cli.js fork auth-refresh-race-debug --at 6 --name "Branch C · Epoch Guard" --inject-json '{"type":"decision","title":"Add generation epoch","content":"Guard stale refresh writes"}'

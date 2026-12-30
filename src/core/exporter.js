@@ -8,6 +8,7 @@ import path from 'node:path';
 import { redactFlight, scanSecrets } from './redactor.js';
 import { atomicWriteFileSync, computeBranchMetrics, verifyFlightIntegrity } from './recorder.js';
 import { compareBranches } from './forker.js';
+import { computeFlightStats, buildWaterfallSpans } from './stats.js';
 import { renderPlayerHtml } from './player-template.js';
 
 /**
@@ -58,14 +59,23 @@ export function exportAgentcastHtml(rawFlight, options = {}) {
     comparison = compareBranches(flight, flight.branches[0].id, flight.branches[flight.branches.length - 1].id);
   }
 
+  // v2.0 flight_stats & per-branch waterfall spans
+  const flight_stats = computeFlightStats(flight, redactionReport);
+  const waterfallByBranch = {};
+  for (const branch of flight.branches) {
+    waterfallByBranch[branch.id] = buildWaterfallSpans(branch.steps || []);
+  }
+
   const bundle = {
-    schema: 'agentcast/1.0',
+    schema: 'agentcast/2.0',
     exportedAt: new Date().toISOString(),
     defaultTheme: options.defaultTheme === 'light' ? 'light' : 'dark',
     flight,
     integrity: integrityBefore,
     redactionReport,
-    comparison
+    comparison,
+    flight_stats,
+    waterfallByBranch
   };
 
   const payloadJson = safeJsonForScript(bundle);
@@ -90,7 +100,7 @@ export function exportAgentcastHtml(rawFlight, options = {}) {
     defaultTheme: bundle.defaultTheme
   });
 
-  return { html, flight, redactionReport, integrity: integrityBefore, comparison };
+  return { html, flight, redactionReport, integrity: integrityBefore, comparison, flight_stats };
 }
 
 /**

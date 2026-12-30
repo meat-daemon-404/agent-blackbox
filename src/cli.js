@@ -19,6 +19,7 @@ import { forkFlight, compareBranches } from './core/forker.js';
 import { redactFlight, redactText, scanSecrets } from './core/redactor.js';
 import { importJsonlTranscript, getDemoFlights } from './core/importers.js';
 import { writeAgentcastFile } from './core/exporter.js';
+import { computeFlightStats } from './core/stats.js';
 import { createServer } from './server.js';
 
 function parseArgs(argv) {
@@ -79,6 +80,7 @@ Commands:
   demo     [--export <dir>] [--store .agent-blackbox]
   list     [--store .agent-blackbox]
   verify   <flightId|file> [--store .agent-blackbox]
+  stats    <flightId|file> [--store .agent-blackbox]
 
 Global options:
   --store <dir>   Local step store directory (default: ./.agent-blackbox)
@@ -260,6 +262,13 @@ async function main() {
     const { flight: redacted, report } = redactFlight(flight);
     store.saveFlight(redacted);
     console.log(`[redact] Scrubbed ${report.totalRedactions} secret(s) in flight ${target}`);
+    return;
+  }
+
+  if (command === 'stats') {
+    const target = positionals[0];
+    const flight = loadFlightOrFile(target, store);
+    console.log(JSON.stringify(computeFlightStats(flight), null, 2));
     return;
   }
 

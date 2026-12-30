@@ -690,14 +690,83 @@
   .diff-line.meta { color: var(--muted); }
   .diff-line.ctx { color: var(--body); }
 
-  /* Branch Comparison View */
-  .diff-view {
+  /* Branch Comparison & Waterfall Views */
+  .diff-view, .waterfall-view {
     display: none;
     flex-direction: column;
     gap: 14px;
   }
-  .diff-view.visible { display: flex; }
+  .diff-view.visible, .waterfall-view.visible { display: flex; }
   .replay-view.hidden { display: none; }
+
+  .wf-card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .wf-body {
+    padding: 14px 16px;
+    overflow-x: auto;
+  }
+  .wf-svg {
+    width: 100%;
+    min-width: 720px;
+    display: block;
+  }
+  .wf-row-hit { cursor: pointer; }
+  .wf-row-hit:hover rect.wf-bg { fill: var(--card-hover); }
+  .tool-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+  .tool-chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: var(--pill);
+    background: var(--canvas-soft);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+  }
+  .sbs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--hairline);
+  }
+  .sbs-col {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .sbs-col:first-child { border-right: 1px solid var(--hairline); }
+  .sbs-col-head {
+    padding: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--canvas-soft);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .sbs-line {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    padding: 0 10px;
+    white-space: pre;
+    min-height: 18px;
+  }
+  .sbs-line.add { background: var(--diff-add-bg); color: var(--diff-add-ink); }
+  .sbs-line.del { background: var(--diff-del-bg); color: var(--diff-del-ink); }
+  .sbs-line.hunk { background: var(--diff-hunk-bg); color: var(--diff-hunk-ink); }
+  .sbs-line.empty { background: var(--canvas-soft); color: transparent; }
+  .sbs-line.ctx { color: var(--body); }
+  @media (max-width: 900px) {
+    .sbs-grid { grid-template-columns: 1fr; }
+    .sbs-col:first-child { border-right: 0; border-bottom: 1px solid var(--hairline); }
+  }
 
   .compare-summary {
     display: grid;
@@ -839,6 +908,7 @@
       <button class="badge-btn verified" id="integrity-badge" type="button" title="SHA-256 chain integrity">Chain Verified</button>
       <button class="badge-btn redacted" id="redaction-badge" type="button" title="View secret redaction report">Redacted</button>
       <button class="chip-btn active" id="view-replay-btn" type="button">Replay</button>
+      <button class="chip-btn" id="view-waterfall-btn" type="button">Waterfall</button>
       <button class="chip-btn" id="view-diff-btn" type="button">Branch Diff</button>
       <button class="chip-btn" id="theme-toggle-btn" type="button" title="Toggle Dark / Light theme (T)">Theme</button>
     </div>
@@ -895,9 +965,36 @@
     </section>
   </main>
 
+  <section class="waterfall-view" id="waterfall-view">
+    <div class="compare-summary" id="stats-strip"></div>
+    <div class="wf-card">
+      <div class="pane-header">
+        <span class="pane-title">SVG Latency Waterfall &amp; Flamegraph</span>
+        <span class="pane-title" id="wf-branch-meta"></span>
+      </div>
+      <div class="wf-body">
+        <svg class="wf-svg" id="waterfall-svg" role="img" aria-label="Step latency waterfall chart"></svg>
+      </div>
+    </div>
+    <div class="wf-card">
+      <div class="pane-header">
+        <span class="pane-title">Tool Call Frequency</span>
+        <span class="pane-title" id="wf-tool-total"></span>
+      </div>
+      <div class="tool-chips" id="wf-tool-chips"></div>
+    </div>
+  </section>
+
   <section class="diff-view" id="diff-view">
     <div class="compare-banner" id="compare-banner"></div>
     <div class="compare-summary" id="compare-summary"></div>
+    <div class="wf-card" id="patch-sbs-card">
+      <div class="pane-header">
+        <span class="pane-title">Side-by-Side Unified Patch Diff</span>
+        <span class="pane-title" id="patch-sbs-meta"></span>
+      </div>
+      <div class="sbs-grid" id="patch-sbs-grid"></div>
+    </div>
     <div class="compare-table-wrap">
       <table class="compare-table">
         <thead>
@@ -914,8 +1011,8 @@
   </section>
 
   <footer class="footer-bar">
-    <span>agent-blackbox · zero-CDN offline .agentcast.html replay</span>
-    <span>Keys: Space play · Left/Right step · 1/2/4 speed · D diff · T theme · R redactions</span>
+    <span>agent-blackbox v2.0 · zero-CDN offline .agentcast.html replay</span>
+    <span>Keys: Space play · Left/Right step · 1/2/4 speed · W waterfall · D diff · T theme · R redactions</span>
   </footer>
 </div>
 
@@ -929,7 +1026,7 @@
   </div>
 </div>
 
-<script id="agentcast-data" type="application/json">{"schema":"agentcast/1.0","exportedAt":"2026-12-29T12:15:31.970Z","defaultTheme":"dark","flight":{"schemaVersion":"1.0.0","id":"sql-nplus1-refactor","title":"Eliminate N+1 query on /api/orders feed","description":"Dashboard endpoint executes 141 SQL queries per page load (940ms p95). Compare Promise.all fan-out (Branch A) vs single batched JOIN/ANY query (Branch B).","repo":"acme/orders-api","agent":"codex-cli","model":"o3-mini","tags":["postgres","performance","sql","n+1"],"createdAt":"2026-12-28T17:05:00.000Z","updatedAt":"2026-12-29T12:15:31.941Z","activeBranchId":"branch-b-batched-any","branches":[{"id":"branch-a-promise-all","name":"Branch A · Promise.all Fan-Out","label":"Branch A","model":"o3-mini","parentBranchId":null,"forkPoint":null,"forkBaseHash":null,"forkNote":null,"createdAt":"2026-12-28T17:05:00.000Z","steps":[{"index":0,"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","timestamp":"2026-12-28T17:05:01.000Z","content":"GET /api/orders?limit=50 averages 940ms in prod (postgres://[REDACTED:URL_CREDENTIALS]@db.internal:5432/auth). Profile shows repeated SELECTs inside map(). Optimize without changing the JSON response shape.","tokens":{"input":360,"output":0,"total":360},"latencyMs":40,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8","prevHash":null,"stepHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","model":"o3-mini"},{"index":1,"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","timestamp":"2026-12-28T17:05:03.000Z","content":"Inspecting order hydration query loop.","tokens":{"input":420,"output":45,"total":465},"latencyMs":85,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e","prevHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","stepHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","model":"o3-mini","tool":"read_file","args":{"path":"src/routes/orders.js"}},{"index":2,"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","timestamp":"2026-12-28T17:05:04.000Z","content":"Classic 1 + 2N query pattern: 1 + 50*2 = 101 round trips per request.","tokens":{"input":690,"output":0,"total":690},"latencyMs":60,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64","prevHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","stepHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","model":"o3-mini","tool":"read_file","output":"const orders = await db.query(\"SELECT * FROM orders ORDER BY created_at DESC LIMIT $1\", [limit]);\nfor (const order of orders.rows) {\n  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n  order.items = items.rows;\n  order.customer = customer.rows[0];\n}","exitCode":0},{"index":3,"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","timestamp":"2026-12-28T17:05:06.000Z","content":"We have two options: run per-order queries concurrently via Promise.all, or collapse them into 2 batched ANY($1) queries keyed by Map.","tokens":{"input":740,"output":110,"total":850},"latencyMs":520,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f","prevHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","stepHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","model":"o3-mini"},{"index":4,"id":"step-004-423b22a2","type":"file_patch","title":"Patch orders.js with Promise.all()","timestamp":"2026-12-28T17:05:09.000Z","content":"Parallelized all 100 child queries with Promise.all().","tokens":{"input":880,"output":240,"total":1120},"latencyMs":910,"contentHash":"423b22a2a604cc8f638b4d26ff4a85435eb7d5ee47ffbd8bb8bee845ad439233","prevHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","stepHash":"d9bd6485223529440aa388ef40fb24c8fed9b2e25911c66a7e48595a61617b56","model":"o3-mini","patch":"diff --git a/src/routes/orders.js b/src/routes/orders.js\n--- a/src/routes/orders.js\n+++ b/src/routes/orders.js\n@@ -12,7 +12,9 @@\n-for (const order of orders.rows) {\n-  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n-  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n-  order.items = items.rows;\n-  order.customer = customer.rows[0];\n-}\n+await Promise.all(orders.rows.map(async (order) =\u003e {\n+  const [items, customer] = await Promise.all([\n+    db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]),\n+    db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id])\n+  ]);\n+  order.items = items.rows;\n+  order.customer = customer.rows[0];\n+}));","files":["src/routes/orders.js"]},{"index":5,"id":"step-005-abd47d78","type":"test_run","title":"Run load benchmark (pool size = 10)","timestamp":"2026-12-28T17:05:15.000Z","content":"Pool exhaustion under 5 concurrent requests pushed p95 worse than baseline.","tokens":{"input":1040,"output":95,"total":1135},"latencyMs":1940,"contentHash":"abd47d7865c0b5dc35029992519ef524573a4e400ff54523c0457ceec5521d3a","prevHash":"d9bd6485223529440aa388ef40fb24c8fed9b2e25911c66a7e48595a61617b56","stepHash":"617e33d9c591b0e014295b004022f368c795aa266b290af5a91957f717ee2e4c","model":"o3-mini","tool":"bash","args":{"command":"node bench/orders.bench.js --concurrency=5 --limit=50"},"output":"FAIL bench/orders.bench.js\n  × p95 latency: 1,180ms (budget: 150ms)\n  × SQL queries/req: 101 (unchanged!)\n  × pg-pool timeout: waiting for connection exceeded 1000ms","exitCode":1},{"index":6,"id":"step-006-0570f176","type":"error","title":"pg-pool connection starvation","timestamp":"2026-12-28T17:05:18.000Z","content":"Error: timeout exceeded when trying to connect (max=10). Concurrent fan-out inside Promise.all queued 500 parallel queries against a 10-slot pool.","tokens":{"input":1180,"output":190,"total":1370},"latencyMs":1120,"contentHash":"0570f1766bbb7e26231c0ae1110bf722ca9b1494b2f74d30387ae8f75a7fe293","prevHash":"617e33d9c591b0e014295b004022f368c795aa266b290af5a91957f717ee2e4c","stepHash":"24acb0ce5e857b3c0dcd5159a6a553427c1d93b09b5171e56af83bded61de610","model":"o3-mini","exitCode":1},{"index":7,"id":"step-007-3a369ea6","type":"file_patch","title":"Bump pg-pool max to 50 (band-aid)","timestamp":"2026-12-28T17:05:22.000Z","content":"Raised pool cap instead of reducing query count.","tokens":{"input":1290,"output":140,"total":1430},"latencyMs":840,"contentHash":"3a369ea6535db553b96e88316b35c6c75c1c87370cf4ab1f854edacbf456584d","prevHash":"24acb0ce5e857b3c0dcd5159a6a553427c1d93b09b5171e56af83bded61de610","stepHash":"444893b35a48cafc0a83b8e5c381dfd210574bc3fdae8ce761d5b47a119ce914","model":"o3-mini","patch":"diff --git a/src/db/pool.js b/src/db/pool.js\n--- a/src/db/pool.js\n+++ b/src/db/pool.js\n@@ -4,3 +4,3 @@ export const pool = new Pool({\n-  max: 10,\n+  max: 50,","files":["src/db/pool.js"]},{"index":8,"id":"step-008-164c7a7b","type":"test_run","title":"Re-run load benchmark (max=50)","timestamp":"2026-12-28T17:05:27.000Z","content":"Still 2.7x over latency budget and violates SQL query count assertion.","tokens":{"input":1380,"output":85,"total":1465},"latencyMs":1620,"contentHash":"164c7a7b34bd0adb71bb92cdb98149ad9dfef1ef6cecdf8735872818cb95e586","prevHash":"444893b35a48cafc0a83b8e5c381dfd210574bc3fdae8ce761d5b47a119ce914","stepHash":"e9beb03c2fee0b224370ea9bfb43d110bae491f6706933fec422b4a881ef3045","model":"o3-mini","tool":"bash","args":{"command":"node bench/orders.bench.js --concurrency=5 --limit=50"},"output":"FAIL bench/orders.bench.js\n  × p95 latency: 410ms (budget: 150ms)\n  × SQL queries/req: 101 (still N+1!)\n  × postgres max_connections warning triggered","exitCode":1}],"metrics":{"stepCount":9,"inputTokens":7980,"outputTokens":905,"totalTokens":8885,"totalLatencyMs":7135,"errorCount":1,"patchCount":2,"additions":9,"deletions":7,"touchedFiles":["src/routes/orders.js","src/db/pool.js"],"testRuns":2,"testsPassed":0,"testsFailed":2,"outcome":"fail","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"file_patch":2,"test_run":2,"error":1}}},{"id":"branch-b-batched-any","name":"Branch B · Batched ANY($1) Queries","label":"Branch B","model":"o3-mini","parentBranchId":"branch-a-promise-all","forkPoint":4,"forkBaseHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","forkNote":"Fork at step #4: collapse 101 queries into exactly 3 batched SQL queries using = ANY($1) + in-memory Map hydration.","createdAt":"2026-12-29T12:15:31.941Z","steps":[{"index":0,"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","timestamp":"2026-12-28T17:05:01.000Z","content":"GET /api/orders?limit=50 averages 940ms in prod (postgres://[REDACTED:URL_CREDENTIALS]@db.internal:5432/auth). Profile shows repeated SELECTs inside map(). Optimize without changing the JSON response shape.","tokens":{"input":360,"output":0,"total":360},"latencyMs":40,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8","prevHash":null,"stepHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","model":"o3-mini"},{"index":1,"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","timestamp":"2026-12-28T17:05:03.000Z","content":"Inspecting order hydration query loop.","tokens":{"input":420,"output":45,"total":465},"latencyMs":85,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e","prevHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","stepHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","model":"o3-mini","tool":"read_file","args":{"path":"src/routes/orders.js"}},{"index":2,"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","timestamp":"2026-12-28T17:05:04.000Z","content":"Classic 1 + 2N query pattern: 1 + 50*2 = 101 round trips per request.","tokens":{"input":690,"output":0,"total":690},"latencyMs":60,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64","prevHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","stepHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","model":"o3-mini","tool":"read_file","output":"const orders = await db.query(\"SELECT * FROM orders ORDER BY created_at DESC LIMIT $1\", [limit]);\nfor (const order of orders.rows) {\n  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n  order.items = items.rows;\n  order.customer = customer.rows[0];\n}","exitCode":0},{"index":3,"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","timestamp":"2026-12-28T17:05:06.000Z","content":"We have two options: run per-order queries concurrently via Promise.all, or collapse them into 2 batched ANY($1) queries keyed by Map.","tokens":{"input":740,"output":110,"total":850},"latencyMs":520,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f","prevHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","stepHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","model":"o3-mini"},{"index":4,"id":"step-004-358095a1","type":"decision","title":"Batch child lookups using ANY($1) + Map","timestamp":"2026-12-28T17:05:08.000Z","content":"Promise.all keeps query count at 101 and starves pg-pool. Fetch unique order_ids and customer_ids in 2 batched queries, index in Maps, and hydrate in O(n).","tokens":{"input":780,"output":130,"total":910},"latencyMs":540,"contentHash":"358095a17a4649951111cf0bc13011f2237d946a0c372c8872fc4c7c8734ab6f","prevHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","stepHash":"5a66d339730c22feca285894c73e53e0650b79d4069fb2fa9020e1560d27f61e","model":"o3-mini"},{"index":5,"id":"step-005-120d10d7","type":"file_patch","title":"Patch orders.js with 3-query batched loader","timestamp":"2026-12-28T17:05:11.000Z","content":"Replaced N+1 loop with 2 batched ANY($1) queries and O(n) Map joins.","tokens":{"input":860,"output":280,"total":1140},"latencyMs":790,"contentHash":"120d10d7a2438062b85494edd359ac502cd47e35241295c69a19cf454cd751a8","prevHash":"5a66d339730c22feca285894c73e53e0650b79d4069fb2fa9020e1560d27f61e","stepHash":"637025507ebdb223bc257f24871b6ff5450d83acf977f36fecc27d0efc95f381","model":"o3-mini","patch":"diff --git a/src/routes/orders.js b/src/routes/orders.js\n--- a/src/routes/orders.js\n+++ b/src/routes/orders.js\n@@ -12,7 +12,18 @@\n-for (const order of orders.rows) {\n-  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n-  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n-  order.items = items.rows;\n-  order.customer = customer.rows[0];\n-}\n+const orderIds = orders.rows.map((o) =\u003e o.id);\n+const customerIds = [...new Set(orders.rows.map((o) =\u003e o.customer_id))];\n+const [itemsRes, customersRes] = await Promise.all([\n+  db.query(\"SELECT * FROM order_items WHERE order_id = ANY($1::int[])\", [orderIds]),\n+  db.query(\"SELECT id, name FROM customers WHERE id = ANY($1::int[])\", [customerIds])\n+]);\n+const itemsByOrder = new Map();\n+for (const item of itemsRes.rows) {\n+  const list = itemsByOrder.get(item.order_id) || [];\n+  list.push(item);\n+  itemsByOrder.set(item.order_id, list);\n+}\n+const customerById = new Map(customersRes.rows.map((c) =\u003e [c.id, c]));\n+for (const order of orders.rows) {\n+  order.items = itemsByOrder.get(order.id) || [];\n+  order.customer = customerById.get(order.customer_id) || null;\n+}","files":["src/routes/orders.js"]},{"index":6,"id":"step-006-bf89c81a","type":"test_run","title":"Run load benchmark (pool size = 10)","timestamp":"2026-12-28T17:05:14.000Z","content":"Reduced queries from 101 to 3 and cut p95 latency from 940ms to 38ms.","tokens":{"input":920,"output":64,"total":984},"latencyMs":410,"contentHash":"bf89c81a9d83c44a64d8be6edb9e507d10f5c9af31ce1c994dc43c8c53d97d2d","prevHash":"637025507ebdb223bc257f24871b6ff5450d83acf977f36fecc27d0efc95f381","stepHash":"71593b0fb797907020a35c354bedaa0989a77630ba3306d75bdce9421fd44ea2","model":"o3-mini","tool":"bash","args":{"command":"node bench/orders.bench.js --concurrency=5 --limit=50"},"output":"PASS bench/orders.bench.js\n  ✓ p95 latency: 38ms (budget: 150ms, -96% vs baseline)\n  ✓ SQL queries/req: 3 (down from 101, -97.0%)\n  ✓ pg-pool max wait: 2ms | zero timeouts","exitCode":0}],"metrics":{"stepCount":7,"inputTokens":4770,"outputTokens":629,"totalTokens":5399,"totalLatencyMs":2445,"errorCount":0,"patchCount":1,"additions":17,"deletions":6,"touchedFiles":["src/routes/orders.js"],"testRuns":1,"testsPassed":1,"testsFailed":0,"outcome":"pass","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"decision":1,"file_patch":1,"test_run":1}}}],"redaction":{"redacted":true,"totalRedactions":2,"countsByRule":{"basic_auth_url":2},"redactedFieldsCount":2,"scrubbedAt":"2026-12-29T12:15:31.969Z"}},"integrity":{"valid":true,"flightId":"sql-nplus1-refactor","branchCount":2,"branches":[{"valid":true,"branchId":"branch-a-promise-all","stepCount":9,"headHash":"e9beb03c2fee0b224370ea9bfb43d110bae491f6706933fec422b4a881ef3045","errors":[]},{"valid":true,"branchId":"branch-b-batched-any","stepCount":7,"headHash":"71593b0fb797907020a35c354bedaa0989a77630ba3306d75bdce9421fd44ea2","errors":[]}]},"redactionReport":{"totalRedactions":2,"countsByRule":{"basic_auth_url":2},"redactedFields":["branches[0].steps[0].content","branches[1].steps[0].content"],"rulesEvaluated":16,"scrubbedAt":"2026-12-29T12:15:31.969Z"},"comparison":{"flightId":"sql-nplus1-refactor","branchA":{"id":"branch-a-promise-all","name":"Branch A · Promise.all Fan-Out","label":"Branch A","model":"o3-mini","metrics":{"stepCount":9,"inputTokens":7980,"outputTokens":905,"totalTokens":8885,"totalLatencyMs":7135,"errorCount":1,"patchCount":2,"additions":9,"deletions":7,"touchedFiles":["src/routes/orders.js","src/db/pool.js"],"testRuns":2,"testsPassed":0,"testsFailed":2,"outcome":"fail","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"file_patch":2,"test_run":2,"error":1}},"estimatedCostUsd":0.0058},"branchB":{"id":"branch-b-batched-any","name":"Branch B · Batched ANY($1) Queries","label":"Branch B","model":"o3-mini","forkPoint":4,"forkNote":"Fork at step #4: collapse 101 queries into exactly 3 batched SQL queries using = ANY($1) + in-memory Map hydration.","metrics":{"stepCount":7,"inputTokens":4770,"outputTokens":629,"totalTokens":5399,"totalLatencyMs":2445,"errorCount":0,"patchCount":1,"additions":17,"deletions":6,"touchedFiles":["src/routes/orders.js"],"testRuns":1,"testsPassed":1,"testsFailed":0,"outcome":"pass","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"decision":1,"file_patch":1,"test_run":1}},"estimatedCostUsd":0.00364},"divergenceIndex":4,"sharedPrefixSteps":4,"deltas":{"steps":-2,"tokens":-3486,"tokenSavingsPct":39.2,"latencyMs":-4690,"latencySavingsPct":65.7,"errors":-1,"additions":8,"deletions":-1,"costUsd":-0.00216},"outcomeShift":{"from":"fail","to":"pass","improved":true},"files":{"shared":["src/routes/orders.js"],"onlyA":["src/db/pool.js"],"onlyB":[]},"verdict":"fork_fixed_failure","alignedSteps":[{"index":0,"status":"shared","a":{"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","tokens":360,"latencyMs":40,"exitCode":null,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8"},"b":{"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","tokens":360,"latencyMs":40,"exitCode":null,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8"}},{"index":1,"status":"shared","a":{"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","tokens":465,"latencyMs":85,"exitCode":null,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e"},"b":{"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","tokens":465,"latencyMs":85,"exitCode":null,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e"}},{"index":2,"status":"shared","a":{"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","tokens":690,"latencyMs":60,"exitCode":0,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64"},"b":{"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","tokens":690,"latencyMs":60,"exitCode":0,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64"}},{"index":3,"status":"shared","a":{"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","tokens":850,"latencyMs":520,"exitCode":null,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f"},"b":{"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","tokens":850,"latencyMs":520,"exitCode":null,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f"}},{"index":4,"status":"diverged","a":{"id":"step-004-423b22a2","type":"file_patch","title":"Patch orders.js with Promise.all()","tokens":1120,"latencyMs":910,"exitCode":null,"contentHash":"423b22a2a604cc8f638b4d26ff4a85435eb7d5ee47ffbd8bb8bee845ad439233"},"b":{"id":"step-004-358095a1","type":"decision","title":"Batch child lookups using ANY($1) + Map","tokens":910,"latencyMs":540,"exitCode":null,"contentHash":"358095a17a4649951111cf0bc13011f2237d946a0c372c8872fc4c7c8734ab6f"}},{"index":5,"status":"diverged","a":{"id":"step-005-abd47d78","type":"test_run","title":"Run load benchmark (pool size = 10)","tokens":1135,"latencyMs":1940,"exitCode":1,"contentHash":"abd47d7865c0b5dc35029992519ef524573a4e400ff54523c0457ceec5521d3a"},"b":{"id":"step-005-120d10d7","type":"file_patch","title":"Patch orders.js with 3-query batched loader","tokens":1140,"latencyMs":790,"exitCode":null,"contentHash":"120d10d7a2438062b85494edd359ac502cd47e35241295c69a19cf454cd751a8"}},{"index":6,"status":"diverged","a":{"id":"step-006-0570f176","type":"error","title":"pg-pool connection starvation","tokens":1370,"latencyMs":1120,"exitCode":1,"contentHash":"0570f1766bbb7e26231c0ae1110bf722ca9b1494b2f74d30387ae8f75a7fe293"},"b":{"id":"step-006-bf89c81a","type":"test_run","title":"Run load benchmark (pool size = 10)","tokens":984,"latencyMs":410,"exitCode":0,"contentHash":"bf89c81a9d83c44a64d8be6edb9e507d10f5c9af31ce1c994dc43c8c53d97d2d"}},{"index":7,"status":"only_a","a":{"id":"step-007-3a369ea6","type":"file_patch","title":"Bump pg-pool max to 50 (band-aid)","tokens":1430,"latencyMs":840,"exitCode":null,"contentHash":"3a369ea6535db553b96e88316b35c6c75c1c87370cf4ab1f854edacbf456584d"},"b":null},{"index":8,"status":"only_a","a":{"id":"step-008-164c7a7b","type":"test_run","title":"Re-run load benchmark (max=50)","tokens":1465,"latencyMs":1620,"exitCode":1,"contentHash":"164c7a7b34bd0adb71bb92cdb98149ad9dfef1ef6cecdf8735872818cb95e586"},"b":null}]}}</script>
+<script id="agentcast-data" type="application/json">{"schema":"agentcast/2.0","exportedAt":"2026-12-30T13:25:23.659Z","defaultTheme":"dark","flight":{"schemaVersion":"1.0.0","id":"sql-nplus1-refactor","title":"Eliminate N+1 query on /api/orders feed","description":"Dashboard endpoint executes 141 SQL queries per page load (940ms p95). Compare Promise.all fan-out (Branch A) vs single batched JOIN/ANY query (Branch B).","repo":"acme/orders-api","agent":"codex-cli","model":"o3-mini","tags":["postgres","performance","sql","n+1"],"createdAt":"2026-12-28T17:05:00.000Z","updatedAt":"2026-12-30T13:25:23.608Z","activeBranchId":"branch-b-batched-any","branches":[{"id":"branch-a-promise-all","name":"Branch A · Promise.all Fan-Out","label":"Branch A","model":"o3-mini","parentBranchId":null,"forkPoint":null,"forkBaseHash":null,"forkNote":null,"createdAt":"2026-12-28T17:05:00.000Z","steps":[{"index":0,"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","timestamp":"2026-12-28T17:05:01.000Z","content":"GET /api/orders?limit=50 averages 940ms in prod (postgres://[REDACTED:URL_CREDENTIALS]@db.internal:5432/auth). Profile shows repeated SELECTs inside map(). Optimize without changing the JSON response shape.","tokens":{"input":360,"output":0,"total":360},"latencyMs":40,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8","prevHash":null,"stepHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","model":"o3-mini"},{"index":1,"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","timestamp":"2026-12-28T17:05:03.000Z","content":"Inspecting order hydration query loop.","tokens":{"input":420,"output":45,"total":465},"latencyMs":85,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e","prevHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","stepHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","model":"o3-mini","tool":"read_file","args":{"path":"src/routes/orders.js"}},{"index":2,"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","timestamp":"2026-12-28T17:05:04.000Z","content":"Classic 1 + 2N query pattern: 1 + 50*2 = 101 round trips per request.","tokens":{"input":690,"output":0,"total":690},"latencyMs":60,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64","prevHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","stepHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","model":"o3-mini","tool":"read_file","output":"const orders = await db.query(\"SELECT * FROM orders ORDER BY created_at DESC LIMIT $1\", [limit]);\nfor (const order of orders.rows) {\n  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n  order.items = items.rows;\n  order.customer = customer.rows[0];\n}","exitCode":0},{"index":3,"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","timestamp":"2026-12-28T17:05:06.000Z","content":"We have two options: run per-order queries concurrently via Promise.all, or collapse them into 2 batched ANY($1) queries keyed by Map.","tokens":{"input":740,"output":110,"total":850},"latencyMs":520,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f","prevHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","stepHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","model":"o3-mini"},{"index":4,"id":"step-004-423b22a2","type":"file_patch","title":"Patch orders.js with Promise.all()","timestamp":"2026-12-28T17:05:09.000Z","content":"Parallelized all 100 child queries with Promise.all().","tokens":{"input":880,"output":240,"total":1120},"latencyMs":910,"contentHash":"423b22a2a604cc8f638b4d26ff4a85435eb7d5ee47ffbd8bb8bee845ad439233","prevHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","stepHash":"d9bd6485223529440aa388ef40fb24c8fed9b2e25911c66a7e48595a61617b56","model":"o3-mini","patch":"diff --git a/src/routes/orders.js b/src/routes/orders.js\n--- a/src/routes/orders.js\n+++ b/src/routes/orders.js\n@@ -12,7 +12,9 @@\n-for (const order of orders.rows) {\n-  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n-  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n-  order.items = items.rows;\n-  order.customer = customer.rows[0];\n-}\n+await Promise.all(orders.rows.map(async (order) =\u003e {\n+  const [items, customer] = await Promise.all([\n+    db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]),\n+    db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id])\n+  ]);\n+  order.items = items.rows;\n+  order.customer = customer.rows[0];\n+}));","files":["src/routes/orders.js"]},{"index":5,"id":"step-005-abd47d78","type":"test_run","title":"Run load benchmark (pool size = 10)","timestamp":"2026-12-28T17:05:15.000Z","content":"Pool exhaustion under 5 concurrent requests pushed p95 worse than baseline.","tokens":{"input":1040,"output":95,"total":1135},"latencyMs":1940,"contentHash":"abd47d7865c0b5dc35029992519ef524573a4e400ff54523c0457ceec5521d3a","prevHash":"d9bd6485223529440aa388ef40fb24c8fed9b2e25911c66a7e48595a61617b56","stepHash":"617e33d9c591b0e014295b004022f368c795aa266b290af5a91957f717ee2e4c","model":"o3-mini","tool":"bash","args":{"command":"node bench/orders.bench.js --concurrency=5 --limit=50"},"output":"FAIL bench/orders.bench.js\n  × p95 latency: 1,180ms (budget: 150ms)\n  × SQL queries/req: 101 (unchanged!)\n  × pg-pool timeout: waiting for connection exceeded 1000ms","exitCode":1},{"index":6,"id":"step-006-0570f176","type":"error","title":"pg-pool connection starvation","timestamp":"2026-12-28T17:05:18.000Z","content":"Error: timeout exceeded when trying to connect (max=10). Concurrent fan-out inside Promise.all queued 500 parallel queries against a 10-slot pool.","tokens":{"input":1180,"output":190,"total":1370},"latencyMs":1120,"contentHash":"0570f1766bbb7e26231c0ae1110bf722ca9b1494b2f74d30387ae8f75a7fe293","prevHash":"617e33d9c591b0e014295b004022f368c795aa266b290af5a91957f717ee2e4c","stepHash":"24acb0ce5e857b3c0dcd5159a6a553427c1d93b09b5171e56af83bded61de610","model":"o3-mini","exitCode":1},{"index":7,"id":"step-007-3a369ea6","type":"file_patch","title":"Bump pg-pool max to 50 (band-aid)","timestamp":"2026-12-28T17:05:22.000Z","content":"Raised pool cap instead of reducing query count.","tokens":{"input":1290,"output":140,"total":1430},"latencyMs":840,"contentHash":"3a369ea6535db553b96e88316b35c6c75c1c87370cf4ab1f854edacbf456584d","prevHash":"24acb0ce5e857b3c0dcd5159a6a553427c1d93b09b5171e56af83bded61de610","stepHash":"444893b35a48cafc0a83b8e5c381dfd210574bc3fdae8ce761d5b47a119ce914","model":"o3-mini","patch":"diff --git a/src/db/pool.js b/src/db/pool.js\n--- a/src/db/pool.js\n+++ b/src/db/pool.js\n@@ -4,3 +4,3 @@ export const pool = new Pool({\n-  max: 10,\n+  max: 50,","files":["src/db/pool.js"]},{"index":8,"id":"step-008-164c7a7b","type":"test_run","title":"Re-run load benchmark (max=50)","timestamp":"2026-12-28T17:05:27.000Z","content":"Still 2.7x over latency budget and violates SQL query count assertion.","tokens":{"input":1380,"output":85,"total":1465},"latencyMs":1620,"contentHash":"164c7a7b34bd0adb71bb92cdb98149ad9dfef1ef6cecdf8735872818cb95e586","prevHash":"444893b35a48cafc0a83b8e5c381dfd210574bc3fdae8ce761d5b47a119ce914","stepHash":"e9beb03c2fee0b224370ea9bfb43d110bae491f6706933fec422b4a881ef3045","model":"o3-mini","tool":"bash","args":{"command":"node bench/orders.bench.js --concurrency=5 --limit=50"},"output":"FAIL bench/orders.bench.js\n  × p95 latency: 410ms (budget: 150ms)\n  × SQL queries/req: 101 (still N+1!)\n  × postgres max_connections warning triggered","exitCode":1}],"metrics":{"stepCount":9,"inputTokens":7980,"outputTokens":905,"totalTokens":8885,"totalLatencyMs":7135,"errorCount":1,"patchCount":2,"additions":9,"deletions":7,"touchedFiles":["src/routes/orders.js","src/db/pool.js"],"testRuns":2,"testsPassed":0,"testsFailed":2,"outcome":"fail","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"file_patch":2,"test_run":2,"error":1}}},{"id":"branch-b-batched-any","name":"Branch B · Batched ANY($1) Queries","label":"Branch B","model":"o3-mini","parentBranchId":"branch-a-promise-all","forkPoint":4,"forkBaseHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","forkNote":"Fork at step #4: collapse 101 queries into exactly 3 batched SQL queries using = ANY($1) + in-memory Map hydration.","createdAt":"2026-12-30T13:25:23.608Z","steps":[{"index":0,"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","timestamp":"2026-12-28T17:05:01.000Z","content":"GET /api/orders?limit=50 averages 940ms in prod (postgres://[REDACTED:URL_CREDENTIALS]@db.internal:5432/auth). Profile shows repeated SELECTs inside map(). Optimize without changing the JSON response shape.","tokens":{"input":360,"output":0,"total":360},"latencyMs":40,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8","prevHash":null,"stepHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","model":"o3-mini"},{"index":1,"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","timestamp":"2026-12-28T17:05:03.000Z","content":"Inspecting order hydration query loop.","tokens":{"input":420,"output":45,"total":465},"latencyMs":85,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e","prevHash":"8b13f01d6b22258ddafd9ae45a23f57a2bf20fd7a84f92f2cbbf70fa4f15b5a1","stepHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","model":"o3-mini","tool":"read_file","args":{"path":"src/routes/orders.js"}},{"index":2,"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","timestamp":"2026-12-28T17:05:04.000Z","content":"Classic 1 + 2N query pattern: 1 + 50*2 = 101 round trips per request.","tokens":{"input":690,"output":0,"total":690},"latencyMs":60,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64","prevHash":"567e8108cdee0b7bf8d261b9728b54eacf2ebec13ef66c5bf101079a1148ea09","stepHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","model":"o3-mini","tool":"read_file","output":"const orders = await db.query(\"SELECT * FROM orders ORDER BY created_at DESC LIMIT $1\", [limit]);\nfor (const order of orders.rows) {\n  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n  order.items = items.rows;\n  order.customer = customer.rows[0];\n}","exitCode":0},{"index":3,"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","timestamp":"2026-12-28T17:05:06.000Z","content":"We have two options: run per-order queries concurrently via Promise.all, or collapse them into 2 batched ANY($1) queries keyed by Map.","tokens":{"input":740,"output":110,"total":850},"latencyMs":520,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f","prevHash":"bc46cae4329d74c4eabbf60a9526aee5019952d74c5115882383e2efea03223a","stepHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","model":"o3-mini"},{"index":4,"id":"step-004-358095a1","type":"decision","title":"Batch child lookups using ANY($1) + Map","timestamp":"2026-12-28T17:05:08.000Z","content":"Promise.all keeps query count at 101 and starves pg-pool. Fetch unique order_ids and customer_ids in 2 batched queries, index in Maps, and hydrate in O(n).","tokens":{"input":780,"output":130,"total":910},"latencyMs":540,"contentHash":"358095a17a4649951111cf0bc13011f2237d946a0c372c8872fc4c7c8734ab6f","prevHash":"6b5e7b8ee5f64d1d4dfd074a6c78759b4ce3d53e1798e5d44205370b7f5920fd","stepHash":"5a66d339730c22feca285894c73e53e0650b79d4069fb2fa9020e1560d27f61e","model":"o3-mini"},{"index":5,"id":"step-005-120d10d7","type":"file_patch","title":"Patch orders.js with 3-query batched loader","timestamp":"2026-12-28T17:05:11.000Z","content":"Replaced N+1 loop with 2 batched ANY($1) queries and O(n) Map joins.","tokens":{"input":860,"output":280,"total":1140},"latencyMs":790,"contentHash":"120d10d7a2438062b85494edd359ac502cd47e35241295c69a19cf454cd751a8","prevHash":"5a66d339730c22feca285894c73e53e0650b79d4069fb2fa9020e1560d27f61e","stepHash":"637025507ebdb223bc257f24871b6ff5450d83acf977f36fecc27d0efc95f381","model":"o3-mini","patch":"diff --git a/src/routes/orders.js b/src/routes/orders.js\n--- a/src/routes/orders.js\n+++ b/src/routes/orders.js\n@@ -12,7 +12,18 @@\n-for (const order of orders.rows) {\n-  const items = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);\n-  const customer = await db.query(\"SELECT id, name FROM customers WHERE id = $1\", [order.customer_id]);\n-  order.items = items.rows;\n-  order.customer = customer.rows[0];\n-}\n+const orderIds = orders.rows.map((o) =\u003e o.id);\n+const customerIds = [...new Set(orders.rows.map((o) =\u003e o.customer_id))];\n+const [itemsRes, customersRes] = await Promise.all([\n+  db.query(\"SELECT * FROM order_items WHERE order_id = ANY($1::int[])\", [orderIds]),\n+  db.query(\"SELECT id, name FROM customers WHERE id = ANY($1::int[])\", [customerIds])\n+]);\n+const itemsByOrder = new Map();\n+for (const item of itemsRes.rows) {\n+  const list = itemsByOrder.get(item.order_id) || [];\n+  list.push(item);\n+  itemsByOrder.set(item.order_id, list);\n+}\n+const customerById = new Map(customersRes.rows.map((c) =\u003e [c.id, c]));\n+for (const order of orders.rows) {\n+  order.items = itemsByOrder.get(order.id) || [];\n+  order.customer = customerById.get(order.customer_id) || null;\n+}","files":["src/routes/orders.js"]},{"index":6,"id":"step-006-bf89c81a","type":"test_run","title":"Run load benchmark (pool size = 10)","timestamp":"2026-12-28T17:05:14.000Z","content":"Reduced queries from 101 to 3 and cut p95 latency from 940ms to 38ms.","tokens":{"input":920,"output":64,"total":984},"latencyMs":410,"contentHash":"bf89c81a9d83c44a64d8be6edb9e507d10f5c9af31ce1c994dc43c8c53d97d2d","prevHash":"637025507ebdb223bc257f24871b6ff5450d83acf977f36fecc27d0efc95f381","stepHash":"71593b0fb797907020a35c354bedaa0989a77630ba3306d75bdce9421fd44ea2","model":"o3-mini","tool":"bash","args":{"command":"node bench/orders.bench.js --concurrency=5 --limit=50"},"output":"PASS bench/orders.bench.js\n  ✓ p95 latency: 38ms (budget: 150ms, -96% vs baseline)\n  ✓ SQL queries/req: 3 (down from 101, -97.0%)\n  ✓ pg-pool max wait: 2ms | zero timeouts","exitCode":0}],"metrics":{"stepCount":7,"inputTokens":4770,"outputTokens":629,"totalTokens":5399,"totalLatencyMs":2445,"errorCount":0,"patchCount":1,"additions":17,"deletions":6,"touchedFiles":["src/routes/orders.js"],"testRuns":1,"testsPassed":1,"testsFailed":0,"outcome":"pass","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"decision":1,"file_patch":1,"test_run":1}}}],"redaction":{"redacted":true,"totalRedactions":2,"countsByRule":{"basic_auth_url":2},"redactedFieldsCount":2,"scrubbedAt":"2026-12-30T13:25:23.658Z"}},"integrity":{"valid":true,"flightId":"sql-nplus1-refactor","branchCount":2,"branches":[{"valid":true,"branchId":"branch-a-promise-all","stepCount":9,"headHash":"e9beb03c2fee0b224370ea9bfb43d110bae491f6706933fec422b4a881ef3045","errors":[]},{"valid":true,"branchId":"branch-b-batched-any","stepCount":7,"headHash":"71593b0fb797907020a35c354bedaa0989a77630ba3306d75bdce9421fd44ea2","errors":[]}]},"redactionReport":{"totalRedactions":2,"countsByRule":{"basic_auth_url":2},"redactedFields":["branches[0].steps[0].content","branches[1].steps[0].content"],"rulesEvaluated":16,"scrubbedAt":"2026-12-30T13:25:23.658Z"},"comparison":{"flightId":"sql-nplus1-refactor","branchA":{"id":"branch-a-promise-all","name":"Branch A · Promise.all Fan-Out","label":"Branch A","model":"o3-mini","metrics":{"stepCount":9,"inputTokens":7980,"outputTokens":905,"totalTokens":8885,"totalLatencyMs":7135,"errorCount":1,"patchCount":2,"additions":9,"deletions":7,"touchedFiles":["src/routes/orders.js","src/db/pool.js"],"testRuns":2,"testsPassed":0,"testsFailed":2,"outcome":"fail","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"file_patch":2,"test_run":2,"error":1}},"estimatedCostUsd":0.0058},"branchB":{"id":"branch-b-batched-any","name":"Branch B · Batched ANY($1) Queries","label":"Branch B","model":"o3-mini","forkPoint":4,"forkNote":"Fork at step #4: collapse 101 queries into exactly 3 batched SQL queries using = ANY($1) + in-memory Map hydration.","metrics":{"stepCount":7,"inputTokens":4770,"outputTokens":629,"totalTokens":5399,"totalLatencyMs":2445,"errorCount":0,"patchCount":1,"additions":17,"deletions":6,"touchedFiles":["src/routes/orders.js"],"testRuns":1,"testsPassed":1,"testsFailed":0,"outcome":"pass","typeCounts":{"prompt":1,"tool_call":1,"tool_result":1,"thought":1,"decision":1,"file_patch":1,"test_run":1}},"estimatedCostUsd":0.00364},"divergenceIndex":4,"sharedPrefixSteps":4,"deltas":{"steps":-2,"tokens":-3486,"tokenSavingsPct":39.2,"latencyMs":-4690,"latencySavingsPct":65.7,"errors":-1,"additions":8,"deletions":-1,"costUsd":-0.00216},"outcomeShift":{"from":"fail","to":"pass","improved":true},"files":{"shared":["src/routes/orders.js"],"onlyA":["src/db/pool.js"],"onlyB":[]},"verdict":"fork_fixed_failure","alignedSteps":[{"index":0,"status":"shared","a":{"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","tokens":360,"latencyMs":40,"exitCode":null,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8"},"b":{"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","tokens":360,"latencyMs":40,"exitCode":null,"contentHash":"bd352f61aacfc712589a252c933ae17905c412169fb2b34ed17dd00f4694f4a8"}},{"index":1,"status":"shared","a":{"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","tokens":465,"latencyMs":85,"exitCode":null,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e"},"b":{"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","tokens":465,"latencyMs":85,"exitCode":null,"contentHash":"c6fa59e2e06744ad35849223ad7a6a90b75b429e77502ab5cd8b4c8d088bb39e"}},{"index":2,"status":"shared","a":{"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","tokens":690,"latencyMs":60,"exitCode":0,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64"},"b":{"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","tokens":690,"latencyMs":60,"exitCode":0,"contentHash":"8bc33088147afc17a8a273ba472c7d1b27c824c986e5cc99ede8251e2433cc64"}},{"index":3,"status":"shared","a":{"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","tokens":850,"latencyMs":520,"exitCode":null,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f"},"b":{"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","tokens":850,"latencyMs":520,"exitCode":null,"contentHash":"f067c47cfe73fc22070f344e8da359726629d5c16b24d5a9f03b38e4cadf2b1f"}},{"index":4,"status":"diverged","a":{"id":"step-004-423b22a2","type":"file_patch","title":"Patch orders.js with Promise.all()","tokens":1120,"latencyMs":910,"exitCode":null,"contentHash":"423b22a2a604cc8f638b4d26ff4a85435eb7d5ee47ffbd8bb8bee845ad439233"},"b":{"id":"step-004-358095a1","type":"decision","title":"Batch child lookups using ANY($1) + Map","tokens":910,"latencyMs":540,"exitCode":null,"contentHash":"358095a17a4649951111cf0bc13011f2237d946a0c372c8872fc4c7c8734ab6f"}},{"index":5,"status":"diverged","a":{"id":"step-005-abd47d78","type":"test_run","title":"Run load benchmark (pool size = 10)","tokens":1135,"latencyMs":1940,"exitCode":1,"contentHash":"abd47d7865c0b5dc35029992519ef524573a4e400ff54523c0457ceec5521d3a"},"b":{"id":"step-005-120d10d7","type":"file_patch","title":"Patch orders.js with 3-query batched loader","tokens":1140,"latencyMs":790,"exitCode":null,"contentHash":"120d10d7a2438062b85494edd359ac502cd47e35241295c69a19cf454cd751a8"}},{"index":6,"status":"diverged","a":{"id":"step-006-0570f176","type":"error","title":"pg-pool connection starvation","tokens":1370,"latencyMs":1120,"exitCode":1,"contentHash":"0570f1766bbb7e26231c0ae1110bf722ca9b1494b2f74d30387ae8f75a7fe293"},"b":{"id":"step-006-bf89c81a","type":"test_run","title":"Run load benchmark (pool size = 10)","tokens":984,"latencyMs":410,"exitCode":0,"contentHash":"bf89c81a9d83c44a64d8be6edb9e507d10f5c9af31ce1c994dc43c8c53d97d2d"}},{"index":7,"status":"only_a","a":{"id":"step-007-3a369ea6","type":"file_patch","title":"Bump pg-pool max to 50 (band-aid)","tokens":1430,"latencyMs":840,"exitCode":null,"contentHash":"3a369ea6535db553b96e88316b35c6c75c1c87370cf4ab1f854edacbf456584d"},"b":null},{"index":8,"status":"only_a","a":{"id":"step-008-164c7a7b","type":"test_run","title":"Re-run load benchmark (max=50)","tokens":1465,"latencyMs":1620,"exitCode":1,"contentHash":"164c7a7b34bd0adb71bb92cdb98149ad9dfef1ef6cecdf8735872818cb95e586"},"b":null}]},"flight_stats":{"flightId":"sql-nplus1-refactor","branchCount":2,"totalSteps":16,"totalTokens":14284,"totalLatencyMs":9580,"p50LatencyMs":520,"p95LatencyMs":1940,"maxLatencyMs":1940,"maxForkDepth":1,"toolCallsTotal":7,"toolFrequency":[{"tool":"read_file","count":4},{"tool":"bash","count":3}],"toolCounts":{"read_file":4,"bash":3},"stepTypeCounts":{"prompt":2,"tool_call":2,"tool_result":2,"thought":2,"file_patch":3,"test_run":3,"error":1,"decision":1},"errorCount":1,"patchCount":3,"redactionHits":2,"redactionsByRule":{"basic_auth_url":2}},"waterfallByBranch":{"branch-a-promise-all":{"totalMs":7135,"spans":[{"index":0,"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","tool":null,"startMs":0,"durationMs":40,"endMs":40,"tokens":360,"exitCode":null,"offsetPct":0,"widthPct":1.2},{"index":1,"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","tool":"read_file","startMs":40,"durationMs":85,"endMs":125,"tokens":465,"exitCode":null,"offsetPct":0.56,"widthPct":1.2},{"index":2,"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","tool":"read_file","startMs":125,"durationMs":60,"endMs":185,"tokens":690,"exitCode":0,"offsetPct":1.75,"widthPct":1.2},{"index":3,"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","tool":null,"startMs":185,"durationMs":520,"endMs":705,"tokens":850,"exitCode":null,"offsetPct":2.59,"widthPct":7.29},{"index":4,"id":"step-004-423b22a2","type":"file_patch","title":"Patch orders.js with Promise.all()","tool":null,"startMs":705,"durationMs":910,"endMs":1615,"tokens":1120,"exitCode":null,"offsetPct":9.88,"widthPct":12.75},{"index":5,"id":"step-005-abd47d78","type":"test_run","title":"Run load benchmark (pool size = 10)","tool":"bash","startMs":1615,"durationMs":1940,"endMs":3555,"tokens":1135,"exitCode":1,"offsetPct":22.63,"widthPct":27.19},{"index":6,"id":"step-006-0570f176","type":"error","title":"pg-pool connection starvation","tool":null,"startMs":3555,"durationMs":1120,"endMs":4675,"tokens":1370,"exitCode":1,"offsetPct":49.82,"widthPct":15.7},{"index":7,"id":"step-007-3a369ea6","type":"file_patch","title":"Bump pg-pool max to 50 (band-aid)","tool":null,"startMs":4675,"durationMs":840,"endMs":5515,"tokens":1430,"exitCode":null,"offsetPct":65.52,"widthPct":11.77},{"index":8,"id":"step-008-164c7a7b","type":"test_run","title":"Re-run load benchmark (max=50)","tool":"bash","startMs":5515,"durationMs":1620,"endMs":7135,"tokens":1465,"exitCode":1,"offsetPct":77.3,"widthPct":22.7}]},"branch-b-batched-any":{"totalMs":2445,"spans":[{"index":0,"id":"step-000-bd352f61","type":"prompt","title":"Cut /api/orders p95 latency below 150ms","tool":null,"startMs":0,"durationMs":40,"endMs":40,"tokens":360,"exitCode":null,"offsetPct":0,"widthPct":1.64},{"index":1,"id":"step-001-c6fa59e2","type":"tool_call","title":"Read src/routes/orders.js","tool":"read_file","startMs":40,"durationMs":85,"endMs":125,"tokens":465,"exitCode":null,"offsetPct":1.64,"widthPct":3.48},{"index":2,"id":"step-002-8bc33088","type":"tool_result","title":"Found sequential await db.query inside for-loop","tool":"read_file","startMs":125,"durationMs":60,"endMs":185,"tokens":690,"exitCode":0,"offsetPct":5.11,"widthPct":2.45},{"index":3,"id":"step-003-f067c47c","type":"thought","title":"Plan query parallelization vs batching","tool":null,"startMs":185,"durationMs":520,"endMs":705,"tokens":850,"exitCode":null,"offsetPct":7.57,"widthPct":21.27},{"index":4,"id":"step-004-358095a1","type":"decision","title":"Batch child lookups using ANY($1) + Map","tool":null,"startMs":705,"durationMs":540,"endMs":1245,"tokens":910,"exitCode":null,"offsetPct":28.83,"widthPct":22.09},{"index":5,"id":"step-005-120d10d7","type":"file_patch","title":"Patch orders.js with 3-query batched loader","tool":null,"startMs":1245,"durationMs":790,"endMs":2035,"tokens":1140,"exitCode":null,"offsetPct":50.92,"widthPct":32.31},{"index":6,"id":"step-006-bf89c81a","type":"test_run","title":"Run load benchmark (pool size = 10)","tool":"bash","startMs":2035,"durationMs":410,"endMs":2445,"tokens":984,"exitCode":0,"offsetPct":83.23,"widthPct":16.77}]}}}</script>
 <script>
 (function () {
   const rawEl = document.getElementById('agentcast-data');
@@ -938,6 +1035,8 @@
   const integrity = bundle.integrity || { valid: true };
   const redactionReport = bundle.redactionReport || { totalRedactions: 0, countsByRule: {} };
   const comparison = bundle.comparison || null;
+  const flightStats = bundle.flight_stats || null;
+  const waterfallByBranch = bundle.waterfallByBranch || {};
 
   const state = {
     branchId: flight.activeBranchId || (flight.branches[0] && flight.branches[0].id),
@@ -1048,6 +1147,7 @@
     const diffBtn = document.getElementById('view-diff-btn');
     diffBtn.style.display = comparison ? 'inline-flex' : 'none';
     diffBtn.classList.toggle('active', state.view === 'diff');
+    document.getElementById('view-waterfall-btn').classList.toggle('active', state.view === 'waterfall');
     document.getElementById('view-replay-btn').classList.toggle('active', state.view === 'replay');
   }
 
@@ -1304,8 +1404,143 @@
     body.innerHTML = parts.join('');
   }
 
+  function stepColor(type) {
+    const map = {
+      prompt: '#c08532',
+      thought: '#dfa88f',
+      decision: '#e8a27a',
+      tool_call: '#9fc9a2',
+      tool_result: '#9fbbe0',
+      file_patch: '#c0a8dd',
+      test_run: '#1f8a65',
+      error: '#cf2d56'
+    };
+    return map[type] || '#9fbbe0';
+  }
+
+  function renderWaterfall() {
+    const branch = activeBranch();
+    const steps = branch.steps || [];
+    const stats = flightStats || {
+      p50LatencyMs: 0,
+      p95LatencyMs: 0,
+      maxForkDepth: 0,
+      toolCallsTotal: 0,
+      toolFrequency: [],
+      redactionHits: redactionReport.totalRedactions || 0
+    };
+    document.getElementById('stats-strip').innerHTML = [
+      '<div class="kpi-card"><span class="kpi-label">P50 Step Latency</span><span class="kpi-value">' + esc(fmtMs(stats.p50LatencyMs)) + '</span><span class="kpi-sub">median across branches</span></div>',
+      '<div class="kpi-card"><span class="kpi-label">P95 Step Latency</span><span class="kpi-value">' + esc(fmtMs(stats.p95LatencyMs)) + '</span><span class="kpi-sub">tail latency</span></div>',
+      '<div class="kpi-card"><span class="kpi-label">Max Fork Depth</span><span class="kpi-value">' + fmtNum(stats.maxForkDepth) + '</span><span class="kpi-sub">' + fmtNum((flight.branches || []).length) + ' total branch(es)</span></div>',
+      '<div class="kpi-card"><span class="kpi-label">Tool Calls</span><span class="kpi-value">' + fmtNum(stats.toolCallsTotal) + '</span><span class="kpi-sub">' + fmtNum(stats.redactionHits) + ' redaction hit(s)</span></div>'
+    ].join('');
+
+    const wfData = waterfallByBranch[branch.id] || (() => {
+      let cur = 0;
+      const spans = steps.map((s, i) => {
+        const dur = Math.max(1, Math.round(Number(s.latencyMs) || 0));
+        const sp = { index: s.index ?? i, type: s.type, title: s.title, startMs: cur, durationMs: dur, tokens: (s.tokens && s.tokens.total) || 0, exitCode: s.exitCode ?? null };
+        cur += dur;
+        return sp;
+      });
+      return { totalMs: Math.max(1, cur), spans };
+    })();
+
+    document.getElementById('wf-branch-meta').textContent = (branch.label || branch.id) + ' · ' + fmtMs(wfData.totalMs) + ' total';
+
+    const svg = document.getElementById('waterfall-svg');
+    const rowH = 30;
+    const headerH = 26;
+    const labelW = 280;
+    const chartW = 680;
+    const totalW = labelW + chartW + 24;
+    const totalH = headerH + Math.max(1, wfData.spans.length) * rowH + 14;
+    svg.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((r) => {
+      const tx = labelW + r * chartW;
+      const lbl = fmtMs(Math.round(wfData.totalMs * r));
+      return '<line x1="' + tx.toFixed(1) + '" y1="' + headerH + '" x2="' + tx.toFixed(1) + '" y2="' + (totalH - 6) + '" stroke="var(--chart-grid)" stroke-width="1"></line>' +
+             '<text x="' + tx.toFixed(1) + '" y="16" fill="var(--muted)" font-size="10" font-family="var(--font-mono)" text-anchor="' + (r === 1 ? 'end' : r === 0 ? 'start' : 'middle') + '">' + esc(lbl) + '</text>';
+    }).join('');
+
+    const rows = wfData.spans.map((sp, i) => {
+      const ry = headerH + i * rowH;
+      const bx = labelW + (sp.startMs / Math.max(1, wfData.totalMs)) * chartW;
+      const bw = Math.max(4, (sp.durationMs / Math.max(1, wfData.totalMs)) * chartW);
+      const isAct = sp.index === state.stepIndex;
+      const shortTitle = String(sp.title || '').slice(0, 32) + (String(sp.title || '').length > 32 ? '...' : '');
+      const color = sp.exitCode != null && sp.exitCode !== 0 ? '#cf2d56' : stepColor(sp.type);
+      return '<g class="wf-row-hit" data-idx="' + sp.index + '">' +
+        '<rect class="wf-bg" x="0" y="' + ry + '" width="' + totalW + '" height="' + (rowH - 2) + '" rx="4" fill="' + (isAct ? 'var(--surface-strong)' : 'transparent') + '"></rect>' +
+        '<text x="8" y="' + (ry + 18) + '" fill="var(--muted)" font-size="10" font-family="var(--font-mono)">#' + sp.index + '</text>' +
+        '<text x="34" y="' + (ry + 18) + '" fill="var(--ink)" font-size="11.5" font-family="var(--font-sans)">' + esc(shortTitle) + '</text>' +
+        '<rect x="' + bx.toFixed(1) + '" y="' + (ry + 6) + '" width="' + bw.toFixed(1) + '" height="16" rx="4" fill="' + color + '"><title>' + esc('#' + sp.index + ' ' + sp.title + ' (' + fmtMs(sp.durationMs) + ', ' + sp.tokens + ' tok)') + '</title></rect>' +
+        '<text x="' + Math.min(totalW - 8, bx + bw + 6).toFixed(1) + '" y="' + (ry + 18) + '" fill="var(--muted)" font-size="10" font-family="var(--font-mono)" text-anchor="' + (bx + bw + 52 > totalW ? 'end' : 'start') + '">' + esc(fmtMs(sp.durationMs)) + '</text>' +
+      '</g>';
+    }).join('');
+
+    let forkSvg = '';
+    if (branch.forkPoint != null && branch.forkPoint > 0 && branch.forkPoint < wfData.spans.length) {
+      const fStart = wfData.spans[branch.forkPoint].startMs;
+      const fx = labelW + (fStart / Math.max(1, wfData.totalMs)) * chartW;
+      forkSvg = '<line x1="' + fx.toFixed(1) + '" y1="' + headerH + '" x2="' + fx.toFixed(1) + '" y2="' + (totalH - 6) + '" stroke="#c0a8dd" stroke-width="1.5" stroke-dasharray="4 3"></line>';
+    }
+
+    svg.innerHTML = ticks + rows + forkSvg;
+    svg.querySelectorAll('.wf-row-hit').forEach((g) => {
+      g.addEventListener('click', () => {
+        stopPlayback();
+        state.stepIndex = Number(g.getAttribute('data-idx'));
+        state.view = 'replay';
+        renderAll();
+      });
+    });
+
+    const tools = stats.toolFrequency || [];
+    document.getElementById('wf-tool-total').textContent = fmtNum(stats.toolCallsTotal) + ' calls';
+    document.getElementById('wf-tool-chips').innerHTML = tools.length
+      ? tools.map((t) => '<span class="tool-chip">' + esc(t.tool) + ' · ' + fmtNum(t.count) + 'x</span>').join('')
+      : '<span style="color:var(--muted);font-size:12px">No tool calls recorded in this flight.</span>';
+  }
+
+  function renderSideBySidePatches() {
+    const card = document.getElementById('patch-sbs-card');
+    if (!comparison) { card.style.display = 'none'; return; }
+    const bA = flight.branches.find((b) => b.id === comparison.branchA.id);
+    const bB = flight.branches.find((b) => b.id === comparison.branchB.id);
+    const patchA = (bA && bA.steps || []).filter((s) => s.patch).map((s) => s.patch).join('\n');
+    const patchB = (bB && bB.steps || []).filter((s) => s.patch).map((s) => s.patch).join('\n');
+    if (!patchA && !patchB) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    const linesA = patchA ? patchA.split(/\r?\n/) : [];
+    const linesB = patchB ? patchB.split(/\r?\n/) : [];
+    const maxN = Math.max(linesA.length, linesB.length);
+    const clsOf = (line) => {
+      if (line == null) return 'empty';
+      if (line.startsWith('@@')) return 'hunk';
+      if (line.startsWith('+') && !line.startsWith('+++')) return 'add';
+      if (line.startsWith('-') && !line.startsWith('---')) return 'del';
+      return 'ctx';
+    };
+    const colA = [];
+    const colB = [];
+    for (let i = 0; i < maxN; i += 1) {
+      const la = i < linesA.length ? linesA[i] : null;
+      const lb = i < linesB.length ? linesB[i] : null;
+      colA.push('<div class="sbs-line ' + clsOf(la) + '">' + esc(la == null ? ' ' : (la || ' ')) + '</div>');
+      colB.push('<div class="sbs-line ' + clsOf(lb) + '">' + esc(lb == null ? ' ' : (lb || ' ')) + '</div>');
+    }
+    document.getElementById('patch-sbs-meta').textContent = linesA.length + ' vs ' + linesB.length + ' lines';
+    document.getElementById('patch-sbs-grid').innerHTML =
+      '<div class="sbs-col"><div class="sbs-col-head">' + esc(comparison.branchA.name) + '</div>' + colA.join('') + '</div>' +
+      '<div class="sbs-col"><div class="sbs-col-head">' + esc(comparison.branchB.name) + '</div>' + colB.join('') + '</div>';
+  }
+
   function renderComparison() {
     if (!comparison) return;
+    renderSideBySidePatches();
     const verdictMap = {
       fork_fixed_failure: 'Forked branch fixed the failing test outcome',
       fork_regressed: 'Forked branch regressed from passing baseline',
@@ -1400,8 +1635,10 @@
 
   function renderAll() {
     const replayView = document.getElementById('replay-view');
+    const wfView = document.getElementById('waterfall-view');
     const diffView = document.getElementById('diff-view');
     replayView.classList.toggle('hidden', state.view !== 'replay');
+    wfView.classList.toggle('visible', state.view === 'waterfall');
     diffView.classList.toggle('visible', state.view === 'diff' && Boolean(comparison));
 
     renderHeader();
@@ -1411,6 +1648,7 @@
     renderSparkline();
     renderTimeline();
     renderInspector();
+    renderWaterfall();
     renderComparison();
   }
 
@@ -1455,6 +1693,10 @@
   });
   document.getElementById('view-replay-btn').addEventListener('click', () => {
     state.view = 'replay';
+    renderAll();
+  });
+  document.getElementById('view-waterfall-btn').addEventListener('click', () => {
+    state.view = 'waterfall';
     renderAll();
   });
   document.getElementById('view-diff-btn').addEventListener('click', () => {
@@ -1504,6 +1746,9 @@
     } else if (e.key === '1' || e.key === '2' || e.key === '4') {
       state.speed = Number(e.key);
       document.querySelectorAll('.speed-btn').forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-speed')) === state.speed));
+    } else if (e.key === 'w' || e.key === 'W') {
+      state.view = state.view === 'waterfall' ? 'replay' : 'waterfall';
+      renderAll();
     } else if (e.key === 'd' || e.key === 'D') {
       if (comparison) {
         state.view = state.view === 'diff' ? 'replay' : 'diff';

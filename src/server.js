@@ -14,6 +14,7 @@ import { forkFlight, compareBranches } from './core/forker.js';
 import { redactFlight, redactText, scanSecrets } from './core/redactor.js';
 import { importJsonlTranscript, getDemoFlights } from './core/importers.js';
 import { exportAgentcastHtml } from './core/exporter.js';
+import { computeFlightStats, buildWaterfallSpans } from './core/stats.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -233,6 +234,17 @@ export function createServer(options = {}) {
           });
           store.saveFlight(updated);
           return sendJson(res, 201, { branch, flight: updated });
+        }
+
+        if (method === 'GET' && sub === 'stats') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const stats = computeFlightStats(flight);
+          const waterfall = {};
+          for (const b of flight.branches || []) {
+            waterfall[b.id] = buildWaterfallSpans(b.steps || []);
+          }
+          return sendJson(res, 200, { flight_stats: stats, waterfallByBranch: waterfall });
         }
 
         if (method === 'GET' && sub === 'compare') {
