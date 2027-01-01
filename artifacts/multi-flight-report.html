@@ -75,6 +75,12 @@
   .pill.low { background: var(--surface-strong); color: var(--body); }
   .pill.winner { background: rgba(245,78,0,0.16); color: var(--orange); }
   .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pareto-wrap { position: relative; }
+  .pareto-tip { position: fixed; z-index: 50; max-width: 280px; padding: 9px 11px; border-radius: var(--r-md); background: var(--surface-strong); border: 1px solid var(--hairline-strong); color: var(--ink); font-size: 11.5px; line-height: 1.45; box-shadow: 0 10px 28px rgba(0,0,0,0.34); pointer-events: none; display: none; }
+  .pareto-legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+  .pareto-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .pareto-node { cursor: pointer; outline: none; }
+  .pareto-node:focus circle.core { stroke: var(--orange); stroke-width: 2.5; }
   .foot { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--muted); padding-top: 6px; flex-wrap: wrap; gap: 8px; }
   .empty { color: var(--muted); font-size: 12.5px; padding: 12px 0; }
   @media (max-width: 1024px) {
@@ -127,6 +133,26 @@
       </div>
       <div class="card-body">
         <svg class="chart" id="sev-chart" viewBox="0 0 440 220" role="img" aria-label="Anomaly severity distribution"></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">Cost vs. Latency Pareto Frontier</span>
+      <div class="filter-bar" id="pareto-tabs">
+        <button class="btn active" data-scope="all" type="button">All Branches</button>
+        <button class="btn" data-scope="active" type="button">Active Only</button>
+        <button class="btn" data-scope="pass" type="button">Pass Only</button>
+      </div>
+    </div>
+    <div class="card-body pareto-wrap">
+      <svg class="chart" id="pareto-chart" viewBox="0 0 920 300" role="img" aria-label="Cost versus latency Pareto frontier scatter chart"></svg>
+      <div class="pareto-legend">
+        <span><span class="dot" style="background:#f54e00"></span>Pareto-optimal frontier (lower cost &amp; latency)</span>
+        <span><span class="dot" style="background:var(--pass-ink)"></span>Pass</span>
+        <span><span class="dot" style="background:var(--fail-ink)"></span>Fail</span>
+        <span>Bubble size = total tokens · Dashed line = non-dominated frontier</span>
       </div>
     </div>
   </section>
@@ -190,19 +216,22 @@
   </section>
 
   <footer class="foot">
-    <span>agent-blackbox v3.0 · zero-CDN offline observability report</span>
+    <span>agent-blackbox v3.1 · zero-CDN offline observability report</span>
     <span id="generated-at"></span>
   </footer>
 </div>
+<div class="pareto-tip" id="pareto-tip" role="status" aria-live="polite"></div>
 
-<script id="report-data" type="application/json">{"schema":"agent-blackbox.report/3.0","title":"Multi-Flight Comparison Report (2 flights)","generatedAt":"2027-01-01T09:52:37.493Z","defaultTheme":"dark","redactionSummary":{"totalRedactions":11,"countsByRule":{"email_address":2,"openai_key":2,"jwt_token":2,"github_token":2,"aws_access_key":1,"basic_auth_url":2}},"comparison":{"schema":"agent-blackbox.multi-compare/3.0","generatedAt":"2027-01-01T09:52:37.493Z","flightCount":2,"baselineFlightId":"auth-refresh-race-debug","winners":{"overall":"sql-nplus1-refactor","lowestTokens":"sql-nplus1-refactor","lowestLatency":"sql-nplus1-refactor","lowestCost":"sql-nplus1-refactor","highestHealth":"sql-nplus1-refactor"},"ranking":[{"rank":1,"flightId":"sql-nplus1-refactor","title":"Eliminate N+1 query on /api/orders feed","outcome":"pass","healthScore":85,"totalTokens":5399,"totalLatencyMs":2445,"estimatedCostUsd":0.00364},{"rank":2,"flightId":"auth-refresh-race-debug","title":"Fix concurrent 401 token refresh race","outcome":"pass","healthScore":69,"totalTokens":8525,"totalLatencyMs":3985,"estimatedCostUsd":0.0356}],"aggregateAnomalies":{"total":4,"critical":0,"high":2,"medium":2,"low":0},"toolMatrix":[{"tool":"bash","countsByFlight":{"auth-refresh-race-debug":3,"sql-nplus1-refactor":3},"total":6},{"tool":"grep_search","countsByFlight":{"auth-refresh-race-debug":4,"sql-nplus1-refactor":0},"total":4},{"tool":"read_file","countsByFlight":{"auth-refresh-race-debug":4,"sql-nplus1-refactor":4},"total":8}],"rows":[{"flightId":"auth-refresh-race-debug","title":"Fix concurrent 401 token refresh race","repo":"acme/web-client","agent":"cursor-agent","branchId":"branch-b-single-flight","branchName":"Branch B · Single-Flight Mutex","model":"claude-3.7-sonnet","branchCount":2,"maxForkDepth":1,"outcome":"pass","stepCount":9,"inputTokens":7690,"outputTokens":835,"totalTokens":8525,"totalLatencyMs":3985,"p50LatencyMs":760,"p95LatencyMs":2150,"additions":16,"deletions":8,"touchedFilesCount":1,"errorCount":0,"testRuns":1,"testsPassed":1,"estimatedCostUsd":0.0356,"redactionHits":9,"toolCounts":{"grep_search":4,"read_file":4,"bash":3},"toolCallsTotal":11,"anomalyCount":3,"anomaliesBySeverity":{"critical":0,"high":1,"medium":2,"low":0},"healthScore":69,"anomalyStatus":"warning","findings":[{"id":"anom-002","code":"error_cascade","severity":"high","branchId":"branch-a-naive-retry","stepIndex":9,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #9 (\"Token family revoked by OAuth server\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch."},{"id":"anom-001","code":"latency_spike","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":8,"title":"Latency spike at step #8 (2480ms, 3.02x median)","detail":"Step \"Run tests/session.race.test.ts (5 runs)\" took 2480ms vs branch median 820ms (threshold 2460ms).","metric":2480,"threshold":2460,"recommendation":"Check slow test/build commands or model streaming timeouts at this step."},{"id":"anom-003","code":"excessive_retries","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":null,"title":"Patch/fail thrashing on src/auth/session.ts (2 failed test cycles)","detail":"File \"src/auth/session.ts\" was patched and failed tests 2 times in branch \"Branch A\".","metric":2,"threshold":2,"recommendation":"Time-fork before the first failing patch on src/auth/session.ts and test an alternate hypothesis."}],"isBaseline":true,"deltasVsBaseline":{"steps":0,"tokens":0,"tokenDeltaPct":0,"latencyMs":0,"latencyDeltaPct":0,"costUsd":0,"healthScore":0}},{"flightId":"sql-nplus1-refactor","title":"Eliminate N+1 query on /api/orders feed","repo":"acme/orders-api","agent":"codex-cli","branchId":"branch-b-batched-any","branchName":"Branch B · Batched ANY($1) Queries","model":"o3-mini","branchCount":2,"maxForkDepth":1,"outcome":"pass","stepCount":7,"inputTokens":4770,"outputTokens":629,"totalTokens":5399,"totalLatencyMs":2445,"p50LatencyMs":520,"p95LatencyMs":1940,"additions":17,"deletions":6,"touchedFilesCount":1,"errorCount":0,"testRuns":1,"testsPassed":1,"estimatedCostUsd":0.00364,"redactionHits":2,"toolCounts":{"read_file":4,"bash":3},"toolCallsTotal":7,"anomalyCount":1,"anomaliesBySeverity":{"critical":0,"high":1,"medium":0,"low":0},"healthScore":85,"anomalyStatus":"warning","findings":[{"id":"anom-001","code":"error_cascade","severity":"high","branchId":"branch-a-promise-all","stepIndex":6,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #6 (\"pg-pool connection starvation\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch."}],"isBaseline":false,"deltasVsBaseline":{"steps":-2,"tokens":-3126,"tokenDeltaPct":-36.7,"latencyMs":-1540,"latencyDeltaPct":-38.6,"costUsd":-0.03196,"healthScore":16}}]},"findings":[{"id":"anom-002","code":"error_cascade","severity":"high","branchId":"branch-a-naive-retry","stepIndex":9,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #9 (\"Token family revoked by OAuth server\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch.","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race"},{"id":"anom-001","code":"error_cascade","severity":"high","branchId":"branch-a-promise-all","stepIndex":6,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #6 (\"pg-pool connection starvation\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch.","flightId":"sql-nplus1-refactor","flightTitle":"Eliminate N+1 query on /api/orders feed"},{"id":"anom-001","code":"latency_spike","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":8,"title":"Latency spike at step #8 (2480ms, 3.02x median)","detail":"Step \"Run tests/session.race.test.ts (5 runs)\" took 2480ms vs branch median 820ms (threshold 2460ms).","metric":2480,"threshold":2460,"recommendation":"Check slow test/build commands or model streaming timeouts at this step.","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race"},{"id":"anom-003","code":"excessive_retries","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":null,"title":"Patch/fail thrashing on src/auth/session.ts (2 failed test cycles)","detail":"File \"src/auth/session.ts\" was patched and failed tests 2 times in branch \"Branch A\".","metric":2,"threshold":2,"recommendation":"Time-fork before the first failing patch on src/auth/session.ts and test an alternate hypothesis.","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race"}]}</script>
+<script id="report-data" type="application/json">{"schema":"agent-blackbox.report/3.1","title":"Multi-Flight Comparison Report (2 flights)","generatedAt":"2027-01-01T10:52:39.618Z","defaultTheme":"dark","redactionSummary":{"totalRedactions":11,"countsByRule":{"email_address":2,"openai_key":2,"jwt_token":2,"github_token":2,"aws_access_key":1,"basic_auth_url":2}},"comparison":{"schema":"agent-blackbox.multi-compare/3.1","generatedAt":"2027-01-01T10:52:39.618Z","flightCount":2,"baselineFlightId":"auth-refresh-race-debug","winners":{"overall":"sql-nplus1-refactor","lowestTokens":"sql-nplus1-refactor","lowestLatency":"sql-nplus1-refactor","lowestCost":"sql-nplus1-refactor","highestHealth":"sql-nplus1-refactor"},"ranking":[{"rank":1,"flightId":"sql-nplus1-refactor","title":"Eliminate N+1 query on /api/orders feed","outcome":"pass","healthScore":85,"totalTokens":5399,"totalLatencyMs":2445,"estimatedCostUsd":0.00364},{"rank":2,"flightId":"auth-refresh-race-debug","title":"Fix concurrent 401 token refresh race","outcome":"pass","healthScore":69,"totalTokens":8525,"totalLatencyMs":3985,"estimatedCostUsd":0.0356}],"aggregateAnomalies":{"total":4,"critical":0,"high":2,"medium":2,"low":0},"toolMatrix":[{"tool":"bash","countsByFlight":{"auth-refresh-race-debug":3,"sql-nplus1-refactor":3},"total":6},{"tool":"grep_search","countsByFlight":{"auth-refresh-race-debug":4,"sql-nplus1-refactor":0},"total":4},{"tool":"read_file","countsByFlight":{"auth-refresh-race-debug":4,"sql-nplus1-refactor":4},"total":8}],"branchPoints":[{"id":"auth-refresh-race-debug::branch-a-naive-retry","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race","branchId":"branch-a-naive-retry","branchName":"Branch A · Naive Retry Loop","isActive":false,"model":"claude-3.7-sonnet","outcome":"fail","stepCount":12,"totalTokens":15420,"totalLatencyMs":11345,"estimatedCostUsd":0.06558,"healthScore":null},{"id":"auth-refresh-race-debug::branch-b-single-flight","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race","branchId":"branch-b-single-flight","branchName":"Branch B · Single-Flight Mutex","isActive":true,"model":"claude-3.7-sonnet","outcome":"pass","stepCount":9,"totalTokens":8525,"totalLatencyMs":3985,"estimatedCostUsd":0.0356,"healthScore":69},{"id":"sql-nplus1-refactor::branch-a-promise-all","flightId":"sql-nplus1-refactor","flightTitle":"Eliminate N+1 query on /api/orders feed","branchId":"branch-a-promise-all","branchName":"Branch A · Promise.all Fan-Out","isActive":false,"model":"o3-mini","outcome":"fail","stepCount":9,"totalTokens":8885,"totalLatencyMs":7135,"estimatedCostUsd":0.0058,"healthScore":null},{"id":"sql-nplus1-refactor::branch-b-batched-any","flightId":"sql-nplus1-refactor","flightTitle":"Eliminate N+1 query on /api/orders feed","branchId":"branch-b-batched-any","branchName":"Branch B · Batched ANY($1) Queries","isActive":true,"model":"o3-mini","outcome":"pass","stepCount":7,"totalTokens":5399,"totalLatencyMs":2445,"estimatedCostUsd":0.00364,"healthScore":85}],"pareto":{"xKey":"totalLatencyMs","yKey":"estimatedCostUsd","allBranchIds":["sql-nplus1-refactor::branch-b-batched-any"],"activeBranchIds":["sql-nplus1-refactor::branch-b-batched-any"],"passBranchIds":["sql-nplus1-refactor::branch-b-batched-any"]},"rows":[{"flightId":"auth-refresh-race-debug","title":"Fix concurrent 401 token refresh race","repo":"acme/web-client","agent":"cursor-agent","branchId":"branch-b-single-flight","branchName":"Branch B · Single-Flight Mutex","model":"claude-3.7-sonnet","branchCount":2,"maxForkDepth":1,"outcome":"pass","stepCount":9,"inputTokens":7690,"outputTokens":835,"totalTokens":8525,"totalLatencyMs":3985,"p50LatencyMs":760,"p95LatencyMs":2150,"additions":16,"deletions":8,"touchedFilesCount":1,"errorCount":0,"testRuns":1,"testsPassed":1,"estimatedCostUsd":0.0356,"redactionHits":9,"toolCounts":{"grep_search":4,"read_file":4,"bash":3},"toolCallsTotal":11,"anomalyCount":3,"anomaliesBySeverity":{"critical":0,"high":1,"medium":2,"low":0},"healthScore":69,"anomalyStatus":"warning","findings":[{"id":"anom-002","code":"error_cascade","severity":"high","branchId":"branch-a-naive-retry","stepIndex":9,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #9 (\"Token family revoked by OAuth server\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch."},{"id":"anom-001","code":"latency_spike","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":8,"title":"Latency spike at step #8 (2480ms, 3.02x median)","detail":"Step \"Run tests/session.race.test.ts (5 runs)\" took 2480ms vs branch median 820ms (threshold 2460ms).","metric":2480,"threshold":2460,"recommendation":"Check slow test/build commands or model streaming timeouts at this step."},{"id":"anom-003","code":"excessive_retries","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":null,"title":"Patch/fail thrashing on src/auth/session.ts (2 failed test cycles)","detail":"File \"src/auth/session.ts\" was patched and failed tests 2 times in branch \"Branch A\".","metric":2,"threshold":2,"recommendation":"Time-fork before the first failing patch on src/auth/session.ts and test an alternate hypothesis."}],"isBaseline":true,"deltasVsBaseline":{"steps":0,"tokens":0,"tokenDeltaPct":0,"latencyMs":0,"latencyDeltaPct":0,"costUsd":0,"healthScore":0}},{"flightId":"sql-nplus1-refactor","title":"Eliminate N+1 query on /api/orders feed","repo":"acme/orders-api","agent":"codex-cli","branchId":"branch-b-batched-any","branchName":"Branch B · Batched ANY($1) Queries","model":"o3-mini","branchCount":2,"maxForkDepth":1,"outcome":"pass","stepCount":7,"inputTokens":4770,"outputTokens":629,"totalTokens":5399,"totalLatencyMs":2445,"p50LatencyMs":520,"p95LatencyMs":1940,"additions":17,"deletions":6,"touchedFilesCount":1,"errorCount":0,"testRuns":1,"testsPassed":1,"estimatedCostUsd":0.00364,"redactionHits":2,"toolCounts":{"read_file":4,"bash":3},"toolCallsTotal":7,"anomalyCount":1,"anomaliesBySeverity":{"critical":0,"high":1,"medium":0,"low":0},"healthScore":85,"anomalyStatus":"warning","findings":[{"id":"anom-001","code":"error_cascade","severity":"high","branchId":"branch-a-promise-all","stepIndex":6,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #6 (\"pg-pool connection starvation\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch."}],"isBaseline":false,"deltasVsBaseline":{"steps":-2,"tokens":-3126,"tokenDeltaPct":-36.7,"latencyMs":-1540,"latencyDeltaPct":-38.6,"costUsd":-0.03196,"healthScore":16}}]},"findings":[{"id":"anom-002","code":"error_cascade","severity":"high","branchId":"branch-a-naive-retry","stepIndex":9,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #9 (\"Token family revoked by OAuth server\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch.","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race"},{"id":"anom-001","code":"error_cascade","severity":"high","branchId":"branch-a-promise-all","stepIndex":6,"title":"Error cascade (2 consecutive failures)","detail":"Branch \"Branch A\" hit 2 consecutive error/test-failure steps ending at #6 (\"pg-pool connection starvation\").","metric":2,"threshold":2,"recommendation":"Pause blind retries and inspect root cause before emitting another patch.","flightId":"sql-nplus1-refactor","flightTitle":"Eliminate N+1 query on /api/orders feed"},{"id":"anom-001","code":"latency_spike","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":8,"title":"Latency spike at step #8 (2480ms, 3.02x median)","detail":"Step \"Run tests/session.race.test.ts (5 runs)\" took 2480ms vs branch median 820ms (threshold 2460ms).","metric":2480,"threshold":2460,"recommendation":"Check slow test/build commands or model streaming timeouts at this step.","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race"},{"id":"anom-003","code":"excessive_retries","severity":"medium","branchId":"branch-a-naive-retry","stepIndex":null,"title":"Patch/fail thrashing on src/auth/session.ts (2 failed test cycles)","detail":"File \"src/auth/session.ts\" was patched and failed tests 2 times in branch \"Branch A\".","metric":2,"threshold":2,"recommendation":"Time-fork before the first failing patch on src/auth/session.ts and test an alternate hypothesis.","flightId":"auth-refresh-race-debug","flightTitle":"Fix concurrent 401 token refresh race"}]}</script>
 <script>
 (function () {
   const data = JSON.parse(document.getElementById('report-data').textContent || '{}');
   const cmp = data.comparison || { rows: [], aggregateAnomalies: {}, toolMatrix: [], winners: {} };
   const rows = cmp.rows || [];
   const findings = data.findings || [];
-  const state = { metric: 'totalTokens', severity: 'all' };
+  const state = { metric: 'totalTokens', severity: 'all', paretoScope: 'all' };
+  const branchPoints = cmp.branchPoints || [];
+  const paretoMeta = cmp.pareto || {};
 
   function esc(v) {
     return String(v == null ? '' : v)
@@ -304,6 +333,125 @@
     svg.innerHTML = bars;
   }
 
+  function renderParetoChart() {
+    const svg = document.getElementById('pareto-chart');
+    const tip = document.getElementById('pareto-tip');
+    if (!svg) return;
+    const scope = state.paretoScope;
+    const pts = branchPoints.filter((p) => {
+      if (scope === 'active') return p.isActive;
+      if (scope === 'pass') return p.outcome === 'pass';
+      return true;
+    });
+    const W = 920, H = 300;
+    const padL = 78, padR = 46, padT = 26, padB = 46;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    if (!pts.length) {
+      svg.innerHTML = '<text x="460" y="150" text-anchor="middle" fill="var(--muted)" font-size="13" font-family="var(--font-mono)">No branches match this Pareto scope.</text>';
+      return;
+    }
+
+    const frontierSet = new Set(
+      scope === 'active'
+        ? (paretoMeta.activeBranchIds || [])
+        : scope === 'pass'
+          ? (paretoMeta.passBranchIds || [])
+          : (paretoMeta.allBranchIds || [])
+    );
+
+    const maxLat = Math.max(1000, ...pts.map((p) => Number(p.totalLatencyMs || 0)));
+    const maxCost = Math.max(0.005, ...pts.map((p) => Number(p.estimatedCostUsd || 0)));
+    const maxTok = Math.max(1, ...pts.map((p) => Number(p.totalTokens || 0)));
+    const xMax = maxLat * 1.12;
+    const yMax = maxCost * 1.16;
+
+    const toX = (v) => padL + (Number(v || 0) / xMax) * plotW;
+    const toY = (v) => padT + plotH - (Number(v || 0) / yMax) * plotH;
+
+    let grid = '';
+    for (let i = 0; i <= 4; i += 1) {
+      const tx = (i / 4) * xMax;
+      const gx = toX(tx);
+      grid += '<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="var(--chart-grid)" stroke-width="1"></line>';
+      grid += '<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--font-mono)">' + esc(fmtMs(tx)) + '</text>';
+      const ty = (i / 4) * yMax;
+      const gy = toY(ty);
+      grid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="var(--chart-grid)" stroke-width="1"></line>';
+      grid += '<text x="' + (padL - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" fill="var(--muted)" font-size="10.5" font-family="var(--font-mono)">$' + ty.toFixed(3) + '</text>';
+    }
+
+    const axes =
+      '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="var(--hairline-strong)" stroke-width="1"></line>' +
+      '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="var(--hairline-strong)" stroke-width="1"></line>' +
+      '<text x="' + (padL + plotW / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600" font-family="var(--font-mono)">TOTAL LATENCY (lower is better → left)</text>' +
+      '<text x="16" y="' + (padT + plotH / 2) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600" font-family="var(--font-mono)" transform="rotate(-90 16 ' + (padT + plotH / 2) + ')">EST. COST USD</text>';
+
+    const frontierPts = pts
+      .filter((p) => frontierSet.has(p.id))
+      .sort((a, b) => Number(a.totalLatencyMs) - Number(b.totalLatencyMs));
+
+    const frontierLine = frontierPts.length >= 2
+      ? '<polyline fill="none" stroke="#f54e00" stroke-width="2" stroke-dasharray="5 4" opacity="0.85" points="' +
+        frontierPts.map((p) => toX(p.totalLatencyMs).toFixed(1) + ',' + toY(p.estimatedCostUsd).toFixed(1)).join(' ') +
+        '"></polyline>'
+      : '';
+
+    const nodes = pts.map((p, idx) => {
+      const cx = toX(p.totalLatencyMs);
+      const cy = toY(p.estimatedCostUsd);
+      const r = 6 + Math.sqrt(Number(p.totalTokens || 0) / maxTok) * 7;
+      const isFront = frontierSet.has(p.id);
+      const fill = p.outcome === 'pass' ? '#1f8a65' : (p.outcome === 'fail' ? '#cf2d56' : '#c08532');
+      const shortLabel = p.flightId.replace(/-race-debug|-refactor/, '') + ' · ' + p.branchId.replace(/^branch-[a-z]-/, '');
+      const anchor = cx > padL + plotW * 0.68 ? 'end' : 'start';
+      const lx = anchor === 'end' ? cx - r - 6 : cx + r + 6;
+      const ly = cy < padT + 18 ? cy + r + 14 : cy - (isFront ? 2 : 0);
+      return '<g class="pareto-node" tabindex="0" data-idx="' + idx + '" aria-label="' + esc(shortLabel + ' ' + fmtMs(p.totalLatencyMs) + ' $' + Number(p.estimatedCostUsd).toFixed(4)) + '">' +
+        (isFront ? '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 4.5).toFixed(1) + '" fill="none" stroke="#f54e00" stroke-width="2" opacity="0.9"></circle>' : '') +
+        '<circle class="core" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + fill + '" fill-opacity="' + (isFront ? '0.92' : '0.68') + '" stroke="var(--canvas)" stroke-width="1.5"></circle>' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3.5).toFixed(1) + '" text-anchor="' + anchor + '" fill="' + (isFront ? 'var(--ink)' : 'var(--body)') + '" font-size="10.5" font-weight="' + (isFront ? '600' : '400') + '" font-family="var(--font-mono)">' + esc(shortLabel) + (isFront ? ' [P]' : '') + '</text>' +
+      '</g>';
+    }).join('');
+
+    svg.innerHTML = grid + axes + frontierLine + nodes;
+
+    const showTip = (p, ev) => {
+      if (!tip) return;
+      const isFront = frontierSet.has(p.id);
+      tip.innerHTML =
+        '<strong>' + esc(p.flightId) + '</strong><br/>' +
+        '<span class="mono">' + esc(p.branchId) + '</span> · ' + esc(String(p.outcome || '').toUpperCase()) + (isFront ? ' · <span style="color:#f54e00;font-weight:600">PARETO</span>' : '') + '<br/>' +
+        'Model: <span class="mono">' + esc(p.model) + '</span><br/>' +
+        'Latency: <span class="mono">' + esc(fmtMs(p.totalLatencyMs)) + '</span> · Cost: <span class="mono">$' + Number(p.estimatedCostUsd || 0).toFixed(5) + '</span><br/>' +
+        'Tokens: <span class="mono">' + esc(fmtNum(p.totalTokens)) + '</span> · Steps: <span class="mono">' + esc(p.stepCount) + '</span>';
+      tip.style.display = 'block';
+      const rect = ev && ev.clientX ? { x: ev.clientX, y: ev.clientY } : null;
+      if (rect) {
+        const left = Math.min(window.innerWidth - 296, Math.max(12, rect.x + 14));
+        const top = Math.min(window.innerHeight - 120, Math.max(12, rect.y - 14));
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+      } else {
+        tip.style.left = '24px';
+        tip.style.top = '24px';
+      }
+    };
+    const hideTip = () => { if (tip) tip.style.display = 'none'; };
+
+    svg.querySelectorAll('.pareto-node').forEach((el) => {
+      const p = pts[Number(el.getAttribute('data-idx'))];
+      if (!p) return;
+      el.addEventListener('pointerenter', (ev) => showTip(p, ev));
+      el.addEventListener('pointermove', (ev) => showTip(p, ev));
+      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('focus', () => showTip(p, null));
+      el.addEventListener('blur', hideTip);
+    });
+  }
+
   function renderMatrix() {
     const rankMap = new Map((cmp.ranking || []).map((r) => [r.flightId, r.rank]));
     const sorted = [...rows].sort((a, b) => (rankMap.get(a.flightId) || 99) - (rankMap.get(b.flightId) || 99));
@@ -374,6 +522,14 @@
     });
   });
 
+  document.querySelectorAll('#pareto-tabs .btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.paretoScope = btn.getAttribute('data-scope');
+      document.querySelectorAll('#pareto-tabs .btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderParetoChart();
+    });
+  });
+
   document.getElementById('theme-btn').addEventListener('click', () => {
     const root = document.documentElement;
     root.setAttribute('data-theme', root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
@@ -382,6 +538,7 @@
   renderHeaderAndKpis();
   renderBarChart();
   renderSeverityChart();
+  renderParetoChart();
   renderMatrix();
   renderFindings();
   renderToolMatrix();

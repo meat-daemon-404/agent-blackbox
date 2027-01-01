@@ -2073,8 +2073,8 @@
               "parentSpanId": "c92bacddb842602e",
               "name": "branch:branch-b-single-flight",
               "kind": 1,
-              "startTimeUnixNano": "1798797157453000000",
-              "endTimeUnixNano": "1798797161438000000",
+              "startTimeUnixNano": "1798800759583000000",
+              "endTimeUnixNano": "1798800763568000000",
               "attributes": [
                 {
                   "key": "agent_blackbox.span_role",

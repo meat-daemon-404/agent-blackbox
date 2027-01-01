@@ -27,8 +27,9 @@ Record coding-agent sessions as SHA-256 content-addressed step chains, **fork an
   - Single self-contained HTML file with Play/Pause/Scrub timeline, `1x/2x/4x` speed, clickable token & latency SVG sparkline, **SVG Latency Waterfall & Flamegraph (`W`)**, **Side-by-Side Unified Patch Diff (`D`)**, `flight_stats` strip (P50/P95 step latency, tool call frequency, max fork depth, redaction hits), SHA-256 hash inspector, redaction audit modal, and keyboard shortcuts (`Space`, `Left`/`Right`, `1`/`2`/`4`, `W`, `D`, `T`, `R`)
   - Fully backwards-compatible with single-branch flights (Waterfall & `flight_stats` always enabled)
   - Styled with Cursor's sleek dark editor palette (default) and a 1-click toggle to Cursor's warm-cream editorial light theme (`DESIGN.md`)
-- **Multi-Format Importers & Realistic Demos (`src/core/importers.js`, `src/demo/flights.js`)**
+- **Multi-Format Importers, Streaming JSONL & Realistic Demos (`src/core/importers.js`, `src/demo/flights.js`)**
   - Auto-detects generic JSONL, OpenAI Chat/Responses tool logs, and Claude/Anthropic `tool_use` / `tool_result` transcripts
+  - Streaming line-by-line importer (`importJsonlStream`) with bounded format-detection buffering, UTF-8 BOM/CRLF support, `skipInvalidLines`, `maxLines`, and `onStep` hooks
   - Ships 2 built-in multi-branch demo flights:
     1. `auth-refresh-race-debug` — Naive retry loop (`FAIL`) vs forked single-flight Promise mutex (`PASS`)
     2. `sql-nplus1-refactor` — `Promise.all` pool exhaustion (`FAIL`) vs forked batched `ANY($1)` query (`PASS`)
@@ -38,9 +39,10 @@ Record coding-agent sessions as SHA-256 content-addressed step chains, **fork an
 - **Automated Anomaly & Regression Detector (`src/core/anomalies.js`)**
   - Deterministic checks for `repeated_tool_loop`, `token_spike`, `latency_spike`, `cost_regression`, `error_cascade`, `excessive_retries`, `empty_or_stalled_step`, and `unredacted_secret_exposure`
   - Computes severity breakdown, actionable recommendations, and overall `healthScore` (`0–100`)
-- **Multi-Trace Comparison & Zero-CDN HTML Report (`src/core/multi_compare.js`, `src/core/report_exporter.js`)**
+- **Multi-Trace Comparison, Pareto Frontier & Zero-CDN HTML Report (`src/core/multi_compare.js`, `src/core/report_exporter.js`)**
   - Compares `2..N` flights across outcome, health score, tokens, estimated USD cost, P50/P95 latency, tool call matrix, and baseline deltas
-  - Exports single-file, redacted, zero-CDN interactive `.html` observability reports with inline SVG bar/severity charts and filterable anomaly tables
+  - Computes non-dominated **Cost-vs-Latency Pareto frontier** (`computeParetoFrontier`, `buildBranchScatterPoints`) across all branches, active branches, and passing branches
+  - Exports single-file, redacted, zero-CDN interactive `.html` observability reports (v3.1) with interactive Pareto SVG scatter chart, scope toggles (`All Branches` / `Active Only` / `Pass Only`), inline SVG bar/severity charts, and filterable anomaly tables
 - **Local Workbench Server & CLI (`src/server.js`, `src/cli.js`, `public/`)**
   - Pure `node:http` REST API + zero-CDN SPA workbench to browse flights, record steps live, import JSONL, fork at any step, inspect redactions, and export `.agentcast.html`
 
@@ -86,6 +88,8 @@ Pre-generated, verified zero-CDN offline replays live in [`artifacts/`](./artifa
 
 - [`artifacts/auth-refresh-demo.agentcast.html`](./artifacts/auth-refresh-demo.agentcast.html) — Multi-branch OAuth2 concurrent refresh race trace (secrets scrubbed pre-export)
 - [`artifacts/sql-nplus1-demo.agentcast.html`](./artifacts/sql-nplus1-demo.agentcast.html) — Multi-branch PostgreSQL N+1 refactor trace (`101 -> 3` SQL queries)
+- [`artifacts/multi-flight-report.html`](./artifacts/multi-flight-report.html) — v3.1 multi-flight report with Cost-vs-Latency Pareto SVG scatter frontier (`38.3 KB`, 4 demo branches, 11 secrets scrubbed)
+- [`artifacts/auth-refresh-demo.otlp.json`](./artifacts/auth-refresh-demo.otlp.json) — Redacted OpenTelemetry OTLP/JSON export (`23` spans, `119.0 KB`)
 
 Verify embedded JS syntax, zero external URLs, and zero residual secrets:
 
@@ -94,14 +98,17 @@ npm run check
 npm test
 npm run verify:export
 node scripts/bench.mjs
+node scripts/bench-trace.mjs --lines 5000 --format generic
 ```
 
 ### Hardening & Benchmark
 
 - **Atomic writes & corruption recovery**: `FlightStore` and `writeAgentcastFile` write via temp file + rename (`atomicWriteFileSync`); `listFlights({ includeWarnings: true })` skips truncated/corrupt JSON files cleanly.
 - **Path & input safety**: Rejects path-traversal/Windows-reserved flight IDs, validates 64-hex SHA-256 object hashes, enforces `path.sep` static root checks, handles malformed URL encoding (`400`), returns `413` on oversized bodies, validates `fork` `atStep` strictly (no `true -> 1` coercion), and adds `X-Content-Type-Options: nosniff`.
-- **Resilient JSONL imports**: Supports UTF-8 BOM and optional `{ skipInvalidLines: true }` for truncated transcripts.
+- **Resilient JSONL imports**: Supports UTF-8 BOM, optional `{ skipInvalidLines: true }` for truncated transcripts, and true streaming line-by-line ingestion via `importJsonlStream`.
 - **Measured throughput (`node scripts/bench.mjs`, 500 steps)**: ~`17,659 steps/s` record, `4.18 ms` SHA-256 chain verify, `20.71 ms` 500-secret redaction, `3.69 ms` `.agentcast.html` export.
+- **Streaming trace benchmark (`node scripts/bench-trace.mjs --lines 5000`)**: `4,637 lines/s` (`1.18 MB/s`, `8.87 MB` heap delta, `72 MB` RSS) ingest, `131,001 steps/s` SHA-256 verify, `200` secrets scrubbed (`161.15 ms`), `4`-branch Pareto frontier (`9.03 ms`).
+- **Automated suite**: `71/71` `node --test` tests passing (Node 20 & 24 CI green).
 
 ---
 
@@ -129,6 +136,8 @@ src/
 public/                    Local workbench SPA (Cursor dark editor + warm light editorial)
 tests/                     node:test suite (redactor, recorder, forker, importers, exporter, HTTP API)
 scripts/
+  bench.mjs                Core pipeline benchmark (record/verify/redact/export)
+  bench-trace.mjs          v3.1 JSONL streaming ingest & Pareto throughput benchmark
   verify_export.mjs        Validates 0 CDNs, 0 residual secrets & node --check on inline player JS
   screenshot.py            Playwright 1440x900 visual QA capture
 ```

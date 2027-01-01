@@ -334,6 +334,66 @@
       margin-bottom: 48px;
     }
 
+    .pareto-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      margin-bottom: 48px;
+    }
+    .pareto-head {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--canvas-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pareto-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .pareto-body { padding: 16px 18px 14px; }
+    .pareto-svg { width: 100%; display: block; }
+    .pareto-node { cursor: pointer; outline: none; }
+    .pareto-node:focus circle.core { stroke: var(--orange); stroke-width: 2.5; }
+    .pareto-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pareto-legend-items { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .pareto-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+    .pareto-tip {
+      position: fixed;
+      z-index: 50;
+      max-width: 280px;
+      padding: 9px 11px;
+      border-radius: var(--r-md);
+      background: var(--surface-strong);
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink);
+      font-size: 11.5px;
+      line-height: 1.45;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      pointer-events: none;
+      display: none;
+    }
+    .btn.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .mono { font-family: var(--font-mono); }
+
     .code-panel {
       background: var(--card);
       border: 1px solid var(--hairline);
@@ -393,7 +453,7 @@
       <a class="brand" href="./">
         <span class="mark">AB</span>
         <span>agent-blackbox</span>
-        <span class="ver">v3.0.0</span>
+        <span class="ver">v3.1.0</span>
       </a>
       <div class="nav-actions">
         <button class="btn sm" id="lang-btn" type="button">中文</button>
@@ -403,7 +463,7 @@
     </nav>
 
     <section class="hero">
-      <span class="eyebrow" data-i18n="eyebrow">0 NPM DEPS · 0 CDNS · 57/57 TESTS GREEN · SHA-256 VERIFIED</span>
+      <span class="eyebrow" data-i18n="eyebrow">0 NPM DEPS · 0 CDNS · 71/71 TESTS GREEN · SHA-256 VERIFIED</span>
       <h1 data-i18n="heroTitle">Flight recorder &amp; time-forking replay for coding agents.</h1>
       <p class="lead" data-i18n="heroLead">
         Record every agent step in a tamper-evident SHA-256 hash chain, fork any trace at step N to compare alternate fixes, scrub secrets automatically, bridge OpenTelemetry OTLP/JSON, and ship standalone offline replays.
@@ -429,9 +489,9 @@
         <div class="k-sub" data-i18n="k1Sub">Pure Node.js 20/24 ESM</div>
       </div>
       <div class="kpi">
-        <div class="k-lbl" data-i18n="k2Lbl">Record Throughput</div>
-        <div class="k-val">17.6k/s</div>
-        <div class="k-sub" data-i18n="k2Sub">4.18ms chain verify (500 steps)</div>
+        <div class="k-lbl" data-i18n="k2Lbl">Stream Ingest</div>
+        <div class="k-val">4.6k/s</div>
+        <div class="k-sub" data-i18n="k2Sub">131k steps/s SHA-256 verify</div>
       </div>
       <div class="kpi">
         <div class="k-lbl" data-i18n="k3Lbl">Secret Scrub Rules</div>
@@ -440,7 +500,7 @@
       </div>
       <div class="kpi">
         <div class="k-lbl" data-i18n="k4Lbl">Automated Suite</div>
-        <div class="k-val">57/57</div>
+        <div class="k-val">71/71</div>
         <div class="k-sub" data-i18n="k4Sub">Node 20 &amp; 24 CI green</div>
       </div>
     </section>
@@ -469,11 +529,11 @@
 
       <a class="card" href="./multi-flight-report.html">
         <div class="card-top">
-          <span class="tag">v3.0 Report</span>
-          <span class="mono" style="font-size:11px;color:var(--muted)">27.2 KB</span>
+          <span class="tag">v3.1 Report</span>
+          <span class="mono" style="font-size:11px;color:var(--muted)">38.3 KB</span>
         </div>
-        <h3 class="card-title" data-i18n="d3Title">Multi-Flight Comparison &amp; Anomaly Report</h3>
-        <p class="card-desc" data-i18n="d3Desc">Side-by-side executive report comparing multiple flights with interactive SVG telemetry bars (Tokens, Latency, Est. Cost, Health), anomaly severity breakdown, filterable findings, and tool usage matrix.</p>
+        <h3 class="card-title" data-i18n="d3Title">Multi-Flight Comparison &amp; Pareto Report</h3>
+        <p class="card-desc" data-i18n="d3Desc">Side-by-side executive report with Cost-vs-Latency Pareto SVG scatter frontier, interactive telemetry bars (Tokens, Latency, Est. Cost, Health), anomaly severity breakdown, filterable findings, and tool usage matrix.</p>
         <div class="card-meta"><span>multi-flight-report.html</span><span data-i18n="openReport">Open report →</span></div>
       </a>
 
@@ -486,6 +546,29 @@
         <p class="card-desc" data-i18n="d4Desc">Standard resourceSpans payload (23 spans, GenAI semantic attributes, nanosecond timestamps, file_patch &amp; exception events, 9 secrets redacted). Losslessly round-trips via import-otlp.</p>
         <div class="card-meta"><span>auth-refresh-demo.otlp.json</span><span data-i18n="dlJson">Download JSON ↓</span></div>
       </a>
+    </section>
+
+    <h2 class="section-head" data-i18n="paretoHead">Cost vs. Latency Pareto Explorer</h2>
+    <section class="pareto-card">
+      <div class="pareto-head">
+        <span class="pareto-title" data-i18n="paretoSub">4 demo branches across 2 flights · hover or tab to inspect</span>
+        <div class="nav-actions" id="pareto-tabs">
+          <button class="btn sm active" data-scope="all" type="button" data-i18n="scopeAll">All Branches</button>
+          <button class="btn sm" data-scope="active" type="button" data-i18n="scopeActive">Active Only</button>
+          <button class="btn sm" data-scope="pass" type="button" data-i18n="scopePass">Pass Only</button>
+        </div>
+      </div>
+      <div class="pareto-body">
+        <svg class="pareto-svg" id="landing-pareto" viewBox="0 0 920 300" role="img" aria-label="Cost versus latency Pareto frontier scatter chart"></svg>
+        <div class="pareto-legend">
+          <div class="pareto-legend-items">
+            <span><span class="pareto-dot" style="background:#f54e00"></span><span data-i18n="legFrontier">Pareto optimal</span></span>
+            <span><span class="pareto-dot" style="background:#1f8a65"></span><span data-i18n="legPass">Pass</span></span>
+            <span><span class="pareto-dot" style="background:#cf2d56"></span><span data-i18n="legFail">Fail</span></span>
+          </div>
+          <a href="./multi-flight-report.html" style="color:var(--orange);text-decoration:none" data-i18n="legOpen">Full interactive report →</a>
+        </div>
+      </div>
     </section>
 
     <h2 class="section-head" data-i18n="capHead">Core Engineering Pillars</h2>
@@ -516,11 +599,12 @@ node src/cli.js demo --export artifacts
 node src/cli.js serve --port 4747
 node src/cli.js anomalies auth-refresh-race-debug --fail-on-critical
 node src/cli.js export-otlp auth-refresh-race-debug --out trace.otlp.json
-node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.html</code></pre>
+node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.html
+node scripts/bench-trace.mjs --lines 5000 --format generic</code></pre>
     </div>
 
     <footer class="footer">
-      <span>agent-blackbox v3.0.0 · MIT License · zero external CDNs</span>
+      <span>agent-blackbox v3.1.0 · MIT License · zero external CDNs</span>
       <span>
         <a href="https://github.com/meat-daemon-404/agent-blackbox" rel="noopener">Source</a> ·
         <a href="https://github.com/meat-daemon-404/agent-blackbox/actions" rel="noopener">CI Actions</a> ·
@@ -528,19 +612,27 @@ node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.
       </span>
     </footer>
   </div>
+  <div class="pareto-tip" id="pareto-tip" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
+      const DEMO_POINTS = [
+        { id: 'auth-refresh-race-debug::branch-a-naive-retry', flightId: 'auth-refresh-race-debug', branchId: 'branch-a-naive-retry', label: 'auth · naive-retry', isActive: false, outcome: 'fail', model: 'claude-3.7-sonnet', totalLatencyMs: 11345, estimatedCostUsd: 0.06558, totalTokens: 15420, stepCount: 12 },
+        { id: 'auth-refresh-race-debug::branch-b-single-flight', flightId: 'auth-refresh-race-debug', branchId: 'branch-b-single-flight', label: 'auth · single-flight', isActive: true, outcome: 'pass', model: 'claude-3.7-sonnet', totalLatencyMs: 3985, estimatedCostUsd: 0.03560, totalTokens: 8525, stepCount: 9 },
+        { id: 'sql-nplus1-refactor::branch-a-promise-all', flightId: 'sql-nplus1-refactor', branchId: 'branch-a-promise-all', label: 'sql · promise-all', isActive: false, outcome: 'fail', model: 'o3-mini', totalLatencyMs: 7135, estimatedCostUsd: 0.00580, totalTokens: 8885, stepCount: 9 },
+        { id: 'sql-nplus1-refactor::branch-b-batched-any', flightId: 'sql-nplus1-refactor', branchId: 'branch-b-batched-any', label: 'sql · batched-any', isActive: true, outcome: 'pass', model: 'o3-mini', totalLatencyMs: 2445, estimatedCostUsd: 0.00364, totalTokens: 5399, stepCount: 7 }
+      ];
+
       const I18N = {
         en: {
-          eyebrow: '0 NPM DEPS · 0 CDNS · 57/57 TESTS GREEN · SHA-256 VERIFIED',
+          eyebrow: '0 NPM DEPS · 0 CDNS · 71/71 TESTS GREEN · SHA-256 VERIFIED',
           heroTitle: 'Flight recorder & time-forking replay for coding agents.',
           heroLead: 'Record every agent step in a tamper-evident SHA-256 hash chain, fork any trace at step N to compare alternate fixes, scrub secrets automatically, bridge OpenTelemetry OTLP/JSON, and ship standalone offline replays.',
           ctaReplay: 'Open Auth-Refresh Replay',
           ctaReport: 'Open Multi-Flight Report',
           ctaOtlp: 'Download OTLP JSON',
           k1Lbl: 'Runtime Dependencies', k1Sub: 'Pure Node.js 20/24 ESM',
-          k2Lbl: 'Record Throughput', k2Sub: '4.18ms chain verify (500 steps)',
+          k2Lbl: 'Stream Ingest', k2Sub: '131k steps/s SHA-256 verify',
           k3Lbl: 'Secret Scrub Rules', k3Sub: 'Strict pre-export verification',
           k4Lbl: 'Automated Suite', k4Sub: 'Node 20 & 24 CI green',
           demosHead: 'Interactive Offline Artifacts',
@@ -548,13 +640,22 @@ node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.
           d1Desc: 'Forked at step #6: compares naive retry loop (FAIL) vs single-flight Promise mutex (PASS, -44.7% tokens, -64.9% latency). Includes Waterfall flamegraph, Side-by-Side patch diff, and 9 scrubbed secrets.',
           d2Title: 'PostgreSQL N+1 Query Refactor',
           d2Desc: 'Forked at step #4: compares Promise.all pool starvation (FAIL) vs batched ANY($1) query hydration (PASS, 101 → 3 SQL queries, 38ms p95). Fully offline with zero external requests.',
-          d3Title: 'Multi-Flight Comparison & Anomaly Report',
-          d3Desc: 'Side-by-side executive report comparing multiple flights with interactive SVG telemetry bars (Tokens, Latency, Est. Cost, Health), anomaly severity breakdown, filterable findings, and tool usage matrix.',
+          d3Title: 'Multi-Flight Comparison & Pareto Report',
+          d3Desc: 'Side-by-side executive report with Cost-vs-Latency Pareto SVG scatter frontier, interactive telemetry bars (Tokens, Latency, Est. Cost, Health), anomaly severity breakdown, filterable findings, and tool usage matrix.',
           d4Title: 'OpenTelemetry OTLP Trace Export',
           d4Desc: 'Standard resourceSpans payload (23 spans, GenAI semantic attributes, nanosecond timestamps, file_patch & exception events, 9 secrets redacted). Losslessly round-trips via import-otlp.',
           openLabel: 'Open replay →',
           openReport: 'Open report →',
           dlJson: 'Download JSON ↓',
+          paretoHead: 'Cost vs. Latency Pareto Explorer',
+          paretoSub: '4 demo branches across 2 flights · hover or tab to inspect',
+          scopeAll: 'All Branches',
+          scopeActive: 'Active Only',
+          scopePass: 'Pass Only',
+          legFrontier: 'Pareto optimal',
+          legPass: 'Pass',
+          legFail: 'Fail',
+          legOpen: 'Full interactive report →',
           capHead: 'Core Engineering Pillars',
           f1Title: 'SHA-256 Hash-Chained Store',
           f1Desc: 'Canonical JSON content addressing, atomic temp-file renames, Windows path/reserved-name guards, and full tamper detection across every step and branch.',
@@ -566,14 +667,14 @@ node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.
           cliSub: 'Zero npm install · Node.js >= 20'
         },
         zh: {
-          eyebrow: '零 NPM 依赖 · 零外部 CDN · 57/57 测试全绿 · SHA-256 链校验',
+          eyebrow: '零 NPM 依赖 · 零外部 CDN · 71/71 测试全绿 · SHA-256 链校验',
           heroTitle: '面向编程智能体的飞行记录仪与时间分叉回放台。',
           heroLead: '将每一步智能体动作写入可验证的 SHA-256 哈希链，在任意第 N 步分叉测试替代方案，自动脱敏密钥凭证，双向桥接 OpenTelemetry OTLP/JSON，并导出零依赖离线回放报告。',
           ctaReplay: '打开 401 竞态回放',
           ctaReport: '打开多轨迹对比报告',
           ctaOtlp: '下载 OTLP JSON',
           k1Lbl: '外部运行依赖', k1Sub: '纯 Node.js 20/24 ESM',
-          k2Lbl: '记录吞吐量', k2Sub: '500 步链校验仅 4.18ms',
+          k2Lbl: '流式解析吞吐', k2Sub: 'SHA-256 校验 131k 步/秒',
           k3Lbl: '敏感脱敏规则', k3Sub: '导出前严格零残留扫描',
           k4Lbl: '自动化测试', k4Sub: 'Node 20 与 24 CI 全绿',
           demosHead: '交互式离线演示产物',
@@ -581,13 +682,22 @@ node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.
           d1Desc: '在第 #6 步分叉：对比盲目重试循环（FAIL）与 single-flight Promise 互斥锁（PASS，省 44.7% Token、降 64.9% 耗时）。内置瀑布流火焰图、左右并排 Diff 与 9 处脱敏记录。',
           d2Title: 'PostgreSQL N+1 查询批量重构',
           d2Desc: '在第 #4 步分叉：对比 Promise.all 打爆连接池（FAIL）与 ANY($1) 批量查询（PASS，SQL 从 101 降至 3 次，p95 仅 38ms）。100% 离线零外链。',
-          d3Title: '多轨迹对比与异常回归报告',
-          d3Desc: '横向对比多条飞行记录：内嵌交互式 SVG 柱状图（Token / 耗时 / 预估成本 / 健康分）、异常严重度分布、可筛选发现表与工具调用矩阵。',
+          d3Title: '多轨迹对比与帕累托报告',
+          d3Desc: '横向对比多条飞行记录：内嵌成本-耗时帕累托 SVG 散点前沿、交互式柱状图（Token / 耗时 / 预估成本 / 健康分）、异常严重度分布、可筛选发现表与工具调用矩阵。',
           d4Title: 'OpenTelemetry OTLP 链路导出',
           d4Desc: '标准 resourceSpans 结构（23 个 Span、GenAI 语义属性、纳秒时间戳、file_patch 与 exception 事件、9 处脱敏），可通过 import-otlp 无损往返还原。',
           openLabel: '打开回放 →',
           openReport: '打开报告 →',
           dlJson: '下载 JSON ↓',
+          paretoHead: '成本 vs 耗时帕累托前沿浏览器',
+          paretoSub: '2 条演示轨迹共 4 个分支 · 悬停或按 Tab 查看详情',
+          scopeAll: '全部分支',
+          scopeActive: '仅当前分支',
+          scopePass: '仅通过分支',
+          legFrontier: '帕累托最优',
+          legPass: '通过',
+          legFail: '失败',
+          legOpen: '查看完整交互报告 →',
           capHead: '核心工程能力',
           f1Title: 'SHA-256 哈希链存储',
           f1Desc: '规范化 JSON 内容寻址、同目录临时文件原子写入、Windows 路径与保留名防护，以及逐步骤防篡改校验。',
@@ -603,13 +713,107 @@ node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.
       const root = document.documentElement;
       const langBtn = document.getElementById('lang-btn');
       const themeBtn = document.getElementById('theme-btn');
+      const paretoSvg = document.getElementById('landing-pareto');
+      const paretoTip = document.getElementById('pareto-tip');
 
       let lang = 'en';
       let theme = 'dark';
+      let paretoScope = 'all';
       try {
         lang = localStorage.getItem('ab_pages_lang') === 'zh' ? 'zh' : 'en';
         theme = localStorage.getItem('ab_pages_theme') === 'light' ? 'light' : 'dark';
       } catch (e) {}
+
+      function computeFrontierIds(pts) {
+        const ids = new Set();
+        for (let i = 0; i < pts.length; i += 1) {
+          const a = pts[i];
+          let dom = false;
+          for (let j = 0; j < pts.length; j += 1) {
+            if (i === j) continue;
+            const b = pts[j];
+            if (b.totalLatencyMs <= a.totalLatencyMs && b.estimatedCostUsd <= a.estimatedCostUsd &&
+                (b.totalLatencyMs < a.totalLatencyMs || b.estimatedCostUsd < a.estimatedCostUsd)) {
+              dom = true;
+              break;
+            }
+          }
+          if (!dom) ids.add(a.id);
+        }
+        return ids;
+      }
+
+      function fmtMs(ms) { return ms >= 1000 ? (ms / 1000).toFixed(2) + 's' : Math.round(ms) + 'ms'; }
+
+      function renderPareto() {
+        const pts = DEMO_POINTS.filter((p) => paretoScope === 'active' ? p.isActive : (paretoScope === 'pass' ? p.outcome === 'pass' : true));
+        const W = 920, H = 300, padL = 78, padR = 46, padT = 26, padB = 46;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const maxLat = Math.max(1000, ...pts.map((p) => p.totalLatencyMs)) * 1.12;
+        const maxCost = Math.max(0.005, ...pts.map((p) => p.estimatedCostUsd)) * 1.16;
+        const maxTok = Math.max(1, ...pts.map((p) => p.totalTokens));
+        const toX = (v) => padL + (v / maxLat) * plotW;
+        const toY = (v) => padT + plotH - (v / maxCost) * plotH;
+        const frontierIds = computeFrontierIds(pts);
+
+        let grid = '';
+        for (let i = 0; i <= 4; i += 1) {
+          const tx = (i / 4) * maxLat, gx = toX(tx);
+          grid += '<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="var(--hairline)" stroke-width="1"></line>';
+          grid += '<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--font-mono)">' + fmtMs(tx) + '</text>';
+          const ty = (i / 4) * maxCost, gy = toY(ty);
+          grid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="var(--hairline)" stroke-width="1"></line>';
+          grid += '<text x="' + (padL - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" fill="var(--muted)" font-size="10.5" font-family="var(--font-mono)">$' + ty.toFixed(3) + '</text>';
+        }
+        const xTitle = lang === 'zh' ? '总耗时 (越靠左越快)' : 'TOTAL LATENCY (lower is better → left)';
+        const yTitle = lang === 'zh' ? '预估成本 USD' : 'EST. COST USD';
+        const axes =
+          '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="var(--hairline-strong)" stroke-width="1"></line>' +
+          '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="var(--hairline-strong)" stroke-width="1"></line>' +
+          '<text x="' + (padL + plotW / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600" font-family="var(--font-mono)">' + xTitle + '</text>' +
+          '<text x="16" y="' + (padT + plotH / 2) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600" font-family="var(--font-mono)" transform="rotate(-90 16 ' + (padT + plotH / 2) + ')">' + yTitle + '</text>';
+
+        const nodes = pts.map((p, idx) => {
+          const cx = toX(p.totalLatencyMs), cy = toY(p.estimatedCostUsd);
+          const r = 6 + Math.sqrt(p.totalTokens / maxTok) * 7;
+          const isFront = frontierIds.has(p.id);
+          const fill = p.outcome === 'pass' ? '#1f8a65' : '#cf2d56';
+          const anchor = cx > padL + plotW * 0.68 ? 'end' : 'start';
+          const lx = anchor === 'end' ? cx - r - 7 : cx + r + 7;
+          const ly = cy < padT + 18 ? cy + r + 14 : cy + 3.5;
+          return '<g class="pareto-node" tabindex="0" data-idx="' + idx + '">' +
+            (isFront ? '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 4.5).toFixed(1) + '" fill="none" stroke="#f54e00" stroke-width="2"></circle>' : '') +
+            '<circle class="core" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + fill + '" fill-opacity="' + (isFront ? '0.94' : '0.7') + '" stroke="var(--canvas)" stroke-width="1.5"></circle>' +
+            '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '" fill="' + (isFront ? 'var(--ink)' : 'var(--body)') + '" font-size="10.5" font-weight="' + (isFront ? '600' : '400') + '" font-family="var(--font-mono)">' + p.label + (isFront ? ' [P]' : '') + '</text>' +
+          '</g>';
+        }).join('');
+        paretoSvg.innerHTML = grid + axes + nodes;
+
+        const showTip = (p, ev) => {
+          const isFront = frontierIds.has(p.id);
+          paretoTip.innerHTML =
+            '<strong>' + p.flightId + '</strong><br/>' +
+            '<span class="mono">' + p.branchId + '</span> · ' + p.outcome.toUpperCase() + (isFront ? ' · <span style="color:#f54e00;font-weight:600">PARETO</span>' : '') + '<br/>' +
+            p.model + ' · <span class="mono">' + fmtMs(p.totalLatencyMs) + '</span> · <span class="mono">$' + p.estimatedCostUsd.toFixed(5) + '</span><br/>' +
+            p.totalTokens.toLocaleString('en-US') + ' tokens · ' + p.stepCount + ' steps';
+          paretoTip.style.display = 'block';
+          const x = ev && ev.clientX ? ev.clientX : 24;
+          const y = ev && ev.clientY ? ev.clientY : 24;
+          paretoTip.style.left = Math.min(window.innerWidth - 296, Math.max(12, x + 14)) + 'px';
+          paretoTip.style.top = Math.min(window.innerHeight - 110, Math.max(12, y - 14)) + 'px';
+        };
+        const hideTip = () => { paretoTip.style.display = 'none'; };
+
+        paretoSvg.querySelectorAll('.pareto-node').forEach((el) => {
+          const p = pts[Number(el.getAttribute('data-idx'))];
+          if (!p) return;
+          el.addEventListener('pointerenter', (ev) => showTip(p, ev));
+          el.addEventListener('pointermove', (ev) => showTip(p, ev));
+          el.addEventListener('pointerleave', hideTip);
+          el.addEventListener('focus', () => showTip(p, null));
+          el.addEventListener('blur', hideTip);
+        });
+      }
 
       function applyLang() {
         const dict = I18N[lang];
@@ -619,12 +823,21 @@ node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.
           if (dict[key]) el.textContent = dict[key];
         });
         langBtn.textContent = lang === 'en' ? '中文' : 'EN';
+        renderPareto();
       }
 
       function applyTheme() {
         root.setAttribute('data-theme', theme);
         themeBtn.textContent = theme === 'dark' ? (lang === 'zh' ? '浅色' : 'Light') : (lang === 'zh' ? '深色' : 'Dark');
       }
+
+      document.querySelectorAll('#pareto-tabs .btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          paretoScope = btn.getAttribute('data-scope');
+          document.querySelectorAll('#pareto-tabs .btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderPareto();
+        });
+      });
 
       langBtn.addEventListener('click', () => {
         lang = lang === 'en' ? 'zh' : 'en';

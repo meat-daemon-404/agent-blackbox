@@ -29,6 +29,7 @@ export {
 export {
   detectTraceFormat,
   importJsonlTranscript,
+  importJsonlStream,
   getDemoFlights
 } from './core/importers.js';
 
@@ -62,6 +63,8 @@ export {
 
 export {
   estimateBranchCostUsd,
+  computeParetoFrontier,
+  buildBranchScatterPoints,
   compareMultipleFlights
 } from './core/multi_compare.js';
 

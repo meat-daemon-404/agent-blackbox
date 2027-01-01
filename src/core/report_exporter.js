@@ -10,7 +10,12 @@ import { redactFlight, scanSecrets } from './redactor.js';
 import { safeJsonForScript } from './exporter.js';
 import { detectAnomalies } from './anomalies.js';
 import { computeFlightStats } from './stats.js';
-import { compareMultipleFlights, estimateBranchCostUsd } from './multi_compare.js';
+import {
+  compareMultipleFlights,
+  estimateBranchCostUsd,
+  computeParetoFrontier,
+  buildBranchScatterPoints
+} from './multi_compare.js';
 
 function escapeHtmlAttr(value) {
   return String(value ?? '')
@@ -118,8 +123,13 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
     const toolMatrix = Object.entries(singleRow.toolCounts || {})
       .sort((a, b) => b[1] - a[1])
       .map(([tool, count]) => ({ tool, countsByFlight: { [singleRow.flightId]: count }, total: count }));
+    const branchPoints = buildBranchScatterPoints([scrubbedFlights[0].flight], { [singleRow.flightId]: singleRow.healthScore });
+    const activePoints = branchPoints.filter((p) => p.isActive);
+    const paretoAll = computeParetoFrontier(branchPoints, { xKey: 'totalLatencyMs', yKey: 'estimatedCostUsd' });
+    const paretoActive = computeParetoFrontier(activePoints, { xKey: 'totalLatencyMs', yKey: 'estimatedCostUsd' });
+    const paretoPass = computeParetoFrontier(branchPoints, { xKey: 'totalLatencyMs', yKey: 'estimatedCostUsd', passOnly: true });
     comparison = {
-      schema: 'agent-blackbox.multi-compare/3.0',
+      schema: 'agent-blackbox.multi-compare/3.1',
       generatedAt: new Date().toISOString(),
       flightCount: 1,
       baselineFlightId: singleRow.flightId,
@@ -150,6 +160,14 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
         low: singleRow.anomaliesBySeverity.low || 0
       },
       toolMatrix,
+      branchPoints,
+      pareto: {
+        xKey: 'totalLatencyMs',
+        yKey: 'estimatedCostUsd',
+        allBranchIds: paretoAll.ids,
+        activeBranchIds: paretoActive.ids,
+        passBranchIds: paretoPass.ids
+      },
       rows: [singleRow]
     };
   }
@@ -166,7 +184,7 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
   const title = options.title || (flights.length === 1 ? `${flights[0].title} — Flight Report` : `Multi-Flight Comparison Report (${flights.length} flights)`);
   const theme = options.defaultTheme === 'light' ? 'light' : 'dark';
   const payload = {
-    schema: 'agent-blackbox.report/3.0',
+    schema: 'agent-blackbox.report/3.1',
     title,
     generatedAt: new Date().toISOString(),
     defaultTheme: theme,
@@ -253,6 +271,12 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
   .pill.low { background: var(--surface-strong); color: var(--body); }
   .pill.winner { background: rgba(245,78,0,0.16); color: var(--orange); }
   .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pareto-wrap { position: relative; }
+  .pareto-tip { position: fixed; z-index: 50; max-width: 280px; padding: 9px 11px; border-radius: var(--r-md); background: var(--surface-strong); border: 1px solid var(--hairline-strong); color: var(--ink); font-size: 11.5px; line-height: 1.45; box-shadow: 0 10px 28px rgba(0,0,0,0.34); pointer-events: none; display: none; }
+  .pareto-legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+  .pareto-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .pareto-node { cursor: pointer; outline: none; }
+  .pareto-node:focus circle.core { stroke: var(--orange); stroke-width: 2.5; }
   .foot { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--muted); padding-top: 6px; flex-wrap: wrap; gap: 8px; }
   .empty { color: var(--muted); font-size: 12.5px; padding: 12px 0; }
   @media (max-width: 1024px) {
@@ -305,6 +329,26 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
       </div>
       <div class="card-body">
         <svg class="chart" id="sev-chart" viewBox="0 0 440 220" role="img" aria-label="Anomaly severity distribution"></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">Cost vs. Latency Pareto Frontier</span>
+      <div class="filter-bar" id="pareto-tabs">
+        <button class="btn active" data-scope="all" type="button">All Branches</button>
+        <button class="btn" data-scope="active" type="button">Active Only</button>
+        <button class="btn" data-scope="pass" type="button">Pass Only</button>
+      </div>
+    </div>
+    <div class="card-body pareto-wrap">
+      <svg class="chart" id="pareto-chart" viewBox="0 0 920 300" role="img" aria-label="Cost versus latency Pareto frontier scatter chart"></svg>
+      <div class="pareto-legend">
+        <span><span class="dot" style="background:#f54e00"></span>Pareto-optimal frontier (lower cost &amp; latency)</span>
+        <span><span class="dot" style="background:var(--pass-ink)"></span>Pass</span>
+        <span><span class="dot" style="background:var(--fail-ink)"></span>Fail</span>
+        <span>Bubble size = total tokens · Dashed line = non-dominated frontier</span>
       </div>
     </div>
   </section>
@@ -368,10 +412,11 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
   </section>
 
   <footer class="foot">
-    <span>agent-blackbox v3.0 · zero-CDN offline observability report</span>
+    <span>agent-blackbox v3.1 · zero-CDN offline observability report</span>
     <span id="generated-at"></span>
   </footer>
 </div>
+<div class="pareto-tip" id="pareto-tip" role="status" aria-live="polite"></div>
 
 <script id="report-data" type="application/json">${payloadJson}</script>
 <script>
@@ -380,7 +425,9 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
   const cmp = data.comparison || { rows: [], aggregateAnomalies: {}, toolMatrix: [], winners: {} };
   const rows = cmp.rows || [];
   const findings = data.findings || [];
-  const state = { metric: 'totalTokens', severity: 'all' };
+  const state = { metric: 'totalTokens', severity: 'all', paretoScope: 'all' };
+  const branchPoints = cmp.branchPoints || [];
+  const paretoMeta = cmp.pareto || {};
 
   function esc(v) {
     return String(v == null ? '' : v)
@@ -482,6 +529,125 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
     svg.innerHTML = bars;
   }
 
+  function renderParetoChart() {
+    const svg = document.getElementById('pareto-chart');
+    const tip = document.getElementById('pareto-tip');
+    if (!svg) return;
+    const scope = state.paretoScope;
+    const pts = branchPoints.filter((p) => {
+      if (scope === 'active') return p.isActive;
+      if (scope === 'pass') return p.outcome === 'pass';
+      return true;
+    });
+    const W = 920, H = 300;
+    const padL = 78, padR = 46, padT = 26, padB = 46;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    if (!pts.length) {
+      svg.innerHTML = '<text x="460" y="150" text-anchor="middle" fill="var(--muted)" font-size="13" font-family="var(--font-mono)">No branches match this Pareto scope.</text>';
+      return;
+    }
+
+    const frontierSet = new Set(
+      scope === 'active'
+        ? (paretoMeta.activeBranchIds || [])
+        : scope === 'pass'
+          ? (paretoMeta.passBranchIds || [])
+          : (paretoMeta.allBranchIds || [])
+    );
+
+    const maxLat = Math.max(1000, ...pts.map((p) => Number(p.totalLatencyMs || 0)));
+    const maxCost = Math.max(0.005, ...pts.map((p) => Number(p.estimatedCostUsd || 0)));
+    const maxTok = Math.max(1, ...pts.map((p) => Number(p.totalTokens || 0)));
+    const xMax = maxLat * 1.12;
+    const yMax = maxCost * 1.16;
+
+    const toX = (v) => padL + (Number(v || 0) / xMax) * plotW;
+    const toY = (v) => padT + plotH - (Number(v || 0) / yMax) * plotH;
+
+    let grid = '';
+    for (let i = 0; i <= 4; i += 1) {
+      const tx = (i / 4) * xMax;
+      const gx = toX(tx);
+      grid += '<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="var(--chart-grid)" stroke-width="1"></line>';
+      grid += '<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--font-mono)">' + esc(fmtMs(tx)) + '</text>';
+      const ty = (i / 4) * yMax;
+      const gy = toY(ty);
+      grid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="var(--chart-grid)" stroke-width="1"></line>';
+      grid += '<text x="' + (padL - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" fill="var(--muted)" font-size="10.5" font-family="var(--font-mono)">$' + ty.toFixed(3) + '</text>';
+    }
+
+    const axes =
+      '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="var(--hairline-strong)" stroke-width="1"></line>' +
+      '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="var(--hairline-strong)" stroke-width="1"></line>' +
+      '<text x="' + (padL + plotW / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600" font-family="var(--font-mono)">TOTAL LATENCY (lower is better → left)</text>' +
+      '<text x="16" y="' + (padT + plotH / 2) + '" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600" font-family="var(--font-mono)" transform="rotate(-90 16 ' + (padT + plotH / 2) + ')">EST. COST USD</text>';
+
+    const frontierPts = pts
+      .filter((p) => frontierSet.has(p.id))
+      .sort((a, b) => Number(a.totalLatencyMs) - Number(b.totalLatencyMs));
+
+    const frontierLine = frontierPts.length >= 2
+      ? '<polyline fill="none" stroke="#f54e00" stroke-width="2" stroke-dasharray="5 4" opacity="0.85" points="' +
+        frontierPts.map((p) => toX(p.totalLatencyMs).toFixed(1) + ',' + toY(p.estimatedCostUsd).toFixed(1)).join(' ') +
+        '"></polyline>'
+      : '';
+
+    const nodes = pts.map((p, idx) => {
+      const cx = toX(p.totalLatencyMs);
+      const cy = toY(p.estimatedCostUsd);
+      const r = 6 + Math.sqrt(Number(p.totalTokens || 0) / maxTok) * 7;
+      const isFront = frontierSet.has(p.id);
+      const fill = p.outcome === 'pass' ? '#1f8a65' : (p.outcome === 'fail' ? '#cf2d56' : '#c08532');
+      const shortLabel = p.flightId.replace(/-race-debug|-refactor/, '') + ' · ' + p.branchId.replace(/^branch-[a-z]-/, '');
+      const anchor = cx > padL + plotW * 0.68 ? 'end' : 'start';
+      const lx = anchor === 'end' ? cx - r - 6 : cx + r + 6;
+      const ly = cy < padT + 18 ? cy + r + 14 : cy - (isFront ? 2 : 0);
+      return '<g class="pareto-node" tabindex="0" data-idx="' + idx + '" aria-label="' + esc(shortLabel + ' ' + fmtMs(p.totalLatencyMs) + ' $' + Number(p.estimatedCostUsd).toFixed(4)) + '">' +
+        (isFront ? '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 4.5).toFixed(1) + '" fill="none" stroke="#f54e00" stroke-width="2" opacity="0.9"></circle>' : '') +
+        '<circle class="core" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + fill + '" fill-opacity="' + (isFront ? '0.92' : '0.68') + '" stroke="var(--canvas)" stroke-width="1.5"></circle>' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3.5).toFixed(1) + '" text-anchor="' + anchor + '" fill="' + (isFront ? 'var(--ink)' : 'var(--body)') + '" font-size="10.5" font-weight="' + (isFront ? '600' : '400') + '" font-family="var(--font-mono)">' + esc(shortLabel) + (isFront ? ' [P]' : '') + '</text>' +
+      '</g>';
+    }).join('');
+
+    svg.innerHTML = grid + axes + frontierLine + nodes;
+
+    const showTip = (p, ev) => {
+      if (!tip) return;
+      const isFront = frontierSet.has(p.id);
+      tip.innerHTML =
+        '<strong>' + esc(p.flightId) + '</strong><br/>' +
+        '<span class="mono">' + esc(p.branchId) + '</span> · ' + esc(String(p.outcome || '').toUpperCase()) + (isFront ? ' · <span style="color:#f54e00;font-weight:600">PARETO</span>' : '') + '<br/>' +
+        'Model: <span class="mono">' + esc(p.model) + '</span><br/>' +
+        'Latency: <span class="mono">' + esc(fmtMs(p.totalLatencyMs)) + '</span> · Cost: <span class="mono">$' + Number(p.estimatedCostUsd || 0).toFixed(5) + '</span><br/>' +
+        'Tokens: <span class="mono">' + esc(fmtNum(p.totalTokens)) + '</span> · Steps: <span class="mono">' + esc(p.stepCount) + '</span>';
+      tip.style.display = 'block';
+      const rect = ev && ev.clientX ? { x: ev.clientX, y: ev.clientY } : null;
+      if (rect) {
+        const left = Math.min(window.innerWidth - 296, Math.max(12, rect.x + 14));
+        const top = Math.min(window.innerHeight - 120, Math.max(12, rect.y - 14));
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+      } else {
+        tip.style.left = '24px';
+        tip.style.top = '24px';
+      }
+    };
+    const hideTip = () => { if (tip) tip.style.display = 'none'; };
+
+    svg.querySelectorAll('.pareto-node').forEach((el) => {
+      const p = pts[Number(el.getAttribute('data-idx'))];
+      if (!p) return;
+      el.addEventListener('pointerenter', (ev) => showTip(p, ev));
+      el.addEventListener('pointermove', (ev) => showTip(p, ev));
+      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('focus', () => showTip(p, null));
+      el.addEventListener('blur', hideTip);
+    });
+  }
+
   function renderMatrix() {
     const rankMap = new Map((cmp.ranking || []).map((r) => [r.flightId, r.rank]));
     const sorted = [...rows].sort((a, b) => (rankMap.get(a.flightId) || 99) - (rankMap.get(b.flightId) || 99));
@@ -552,6 +718,14 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
     });
   });
 
+  document.querySelectorAll('#pareto-tabs .btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.paretoScope = btn.getAttribute('data-scope');
+      document.querySelectorAll('#pareto-tabs .btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderParetoChart();
+    });
+  });
+
   document.getElementById('theme-btn').addEventListener('click', () => {
     const root = document.documentElement;
     root.setAttribute('data-theme', root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
@@ -560,6 +734,7 @@ export function exportFlightReportHtml(flightsInput, options = {}) {
   renderHeaderAndKpis();
   renderBarChart();
   renderSeverityChart();
+  renderParetoChart();
   renderMatrix();
   renderFindings();
   renderToolMatrix();

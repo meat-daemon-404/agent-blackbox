@@ -4,6 +4,8 @@
  * and Claude/Anthropic message/tool_use/tool_result logs.
  */
 
+import readline from 'node:readline';
+import { Readable } from 'node:stream';
 import { FlightRecorder } from './recorder.js';
 import { getDemoFlights } from '../demo/flights.js';
 import { isOtlpPayload, importOtlpJson } from './otlp.js';
@@ -313,6 +315,156 @@ export function importJsonlTranscript(rawText, options = {}) {
   }
 
   return { flight: rec.snapshot(), format, importedSteps: steps.length, skippedLines };
+}
+
+/**
+ * Streams a JSONL transcript line-by-line from a Node Readable stream or async iterable
+ * with bounded format-detection buffering so large traces ingest with low peak memory.
+ *
+ * @param {import('node:stream').Readable|AsyncIterable<string|Buffer>} input
+ * @param {object} [options]
+ * @param {string} [options.format='auto'] 'auto' | 'generic' | 'openai' | 'claude'
+ * @param {number} [options.sampleSize=5] Entries buffered for auto format detection
+ * @param {boolean} [options.skipInvalidLines=false]
+ * @param {number} [options.maxLines] Optional hard cap on non-empty lines consumed
+ * @param {string} [options.id]
+ * @param {string} [options.title]
+ * @param {string} [options.description]
+ * @param {string} [options.repo]
+ * @param {string} [options.agent]
+ * @param {string} [options.model]
+ * @param {string[]} [options.tags]
+ * @param {(step: object, index: number) => void} [options.onStep]
+ */
+export async function importJsonlStream(input, options = {}) {
+  if (!input || typeof input[Symbol.asyncIterator] !== 'function') {
+    throw new Error('importJsonlStream requires a Readable stream or async iterable.');
+  }
+
+  const maxLines = options.maxLines !== undefined ? Number(options.maxLines) : Infinity;
+  if (!Number.isFinite(maxLines) && options.maxLines !== undefined) {
+    throw new Error('maxLines must be a finite positive number.');
+  }
+  if (Number.isFinite(maxLines) && maxLines < 1) {
+    throw new Error('maxLines must be >= 1.');
+  }
+
+  const sampleSize = Math.max(1, Number(options.sampleSize) || 5);
+  const explicitFormat = options.format && options.format !== 'auto' ? options.format : null;
+  let resolvedFormat = explicitFormat;
+  let detectedModel = options.model || null;
+  let rec = null;
+  const sampleEntries = [];
+  const skippedLines = [];
+  let lineNo = 0;
+  let nonEmptyLines = 0;
+  let importedSteps = 0;
+  let bytesRead = 0;
+  let firstLine = true;
+
+  const ensureRecorder = (fmt) => {
+    if (rec) return rec;
+    resolvedFormat = fmt;
+    rec = new FlightRecorder({
+      ...(options.id ? { id: options.id } : {}),
+      title: options.title || `Streamed ${fmt.toUpperCase()} Flight`,
+      description: options.description || `Stream-imported from ${fmt} JSONL transcript`,
+      repo: options.repo || 'workspace/imported',
+      agent: options.agent || fmt,
+      model: detectedModel || 'unknown-model',
+      tags: options.tags || ['imported', 'stream', fmt]
+    });
+    return rec;
+  };
+
+  const entryToSteps = (entry, fmt) => {
+    if (fmt === 'claude') return parseClaudeEntries([entry]);
+    if (fmt === 'openai') return parseOpenAIEntries([entry]);
+    return [mapGenericEntry(entry)];
+  };
+
+  const recordEntry = (entry) => {
+    if (!detectedModel && entry?.model) detectedModel = entry.model;
+    const r = ensureRecorder(resolvedFormat || 'generic');
+    const steps = entryToSteps(entry, resolvedFormat);
+    for (const step of steps) {
+      const recorded = r.recordStep(step);
+      if (typeof options.onStep === 'function') {
+        options.onStep(recorded, importedSteps);
+      }
+      importedSteps += 1;
+    }
+  };
+
+  const stream = typeof input.read === 'function' ? input : Readable.from(input);
+  const rl = readline.createInterface({
+    input: stream,
+    crlfDelay: Infinity
+  });
+
+  try {
+    for await (const rawLine of rl) {
+      lineNo += 1;
+      bytesRead += Buffer.byteLength(rawLine, 'utf8') + 1;
+      const line = firstLine ? rawLine.replace(/^\uFEFF/, '') : rawLine;
+      firstLine = false;
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      if (nonEmptyLines >= maxLines) break;
+      nonEmptyLines += 1;
+
+      let parsed;
+      try {
+        parsed = JSON.parse(trimmed);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Expected JSON object entry');
+        }
+      } catch (err) {
+        if (options.skipInvalidLines) {
+          skippedLines.push({ line: lineNo, reason: err.message });
+          continue;
+        }
+        throw new Error(`Invalid JSONL on line ${lineNo}: ${err.message}`);
+      }
+
+      if (!detectedModel && parsed.model) detectedModel = parsed.model;
+
+      if (!resolvedFormat) {
+        sampleEntries.push(parsed);
+        if (sampleEntries.length >= sampleSize) {
+          const fmt = detectTraceFormat(sampleEntries);
+          ensureRecorder(fmt);
+          for (const se of sampleEntries) recordEntry(se);
+          sampleEntries.length = 0;
+        }
+      } else {
+        recordEntry(parsed);
+      }
+    }
+  } finally {
+    rl.close();
+  }
+
+  if (sampleEntries.length > 0) {
+    const fmt = detectTraceFormat(sampleEntries);
+    ensureRecorder(fmt);
+    for (const se of sampleEntries) recordEntry(se);
+    sampleEntries.length = 0;
+  }
+
+  if (!rec || importedSteps === 0) {
+    throw new Error('No valid transcript entries found in stream to import.');
+  }
+
+  const flight = rec.snapshot();
+  return {
+    flight,
+    format: resolvedFormat,
+    importedSteps,
+    linesProcessed: nonEmptyLines,
+    bytesRead,
+    skippedLines
+  };
 }
 
 export { getDemoFlights };

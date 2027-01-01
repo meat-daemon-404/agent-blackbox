@@ -40,6 +40,111 @@ function outcomeRank(outcome) {
 }
 
 /**
+ * Computes the non-dominated Pareto frontier over numeric scatter points.
+ * By default minimizes both X (e.g. totalLatencyMs) and Y (e.g. estimatedCostUsd).
+ *
+ * @param {Array<object>} points
+ * @param {object} [options]
+ * @param {string} [options.xKey='totalLatencyMs']
+ * @param {string} [options.yKey='estimatedCostUsd']
+ * @param {boolean} [options.minimizeX=true]
+ * @param {boolean} [options.minimizeY=true]
+ * @param {boolean} [options.passOnly=false]
+ * @param {string} [options.idKey='id']
+ * @returns {{ frontier: Array<object>, dominated: Array<object>, ids: string[] }}
+ */
+export function computeParetoFrontier(points, options = {}) {
+  const xKey = options.xKey || 'totalLatencyMs';
+  const yKey = options.yKey || 'estimatedCostUsd';
+  const minimizeX = options.minimizeX !== false;
+  const minimizeY = options.minimizeY !== false;
+  const passOnly = Boolean(options.passOnly);
+  const idKey = options.idKey || 'id';
+
+  const valid = (Array.isArray(points) ? points : []).filter((p) => {
+    if (!p || typeof p !== 'object') return false;
+    if (passOnly && p.outcome !== 'pass') return false;
+    return Number.isFinite(Number(p[xKey])) && Number.isFinite(Number(p[yKey]));
+  });
+
+  if (valid.length === 0) {
+    return { frontier: [], dominated: [], ids: [] };
+  }
+
+  const dominates = (a, b) => {
+    const ax = Number(a[xKey]);
+    const ay = Number(a[yKey]);
+    const bx = Number(b[xKey]);
+    const by = Number(b[yKey]);
+    const betterOrEqX = minimizeX ? ax <= bx : ax >= bx;
+    const betterOrEqY = minimizeY ? ay <= by : ay >= by;
+    const strictlyBetterX = minimizeX ? ax < bx : ax > bx;
+    const strictlyBetterY = minimizeY ? ay < by : ay > by;
+    return betterOrEqX && betterOrEqY && (strictlyBetterX || strictlyBetterY);
+  };
+
+  const frontier = [];
+  const dominated = [];
+  for (let i = 0; i < valid.length; i += 1) {
+    const candidate = valid[i];
+    let isDominated = false;
+    for (let j = 0; j < valid.length; j += 1) {
+      if (i === j) continue;
+      if (dominates(valid[j], candidate)) {
+        isDominated = true;
+        break;
+      }
+    }
+    if (isDominated) dominated.push(candidate);
+    else frontier.push(candidate);
+  }
+
+  frontier.sort((a, b) => {
+    const dx = Number(a[xKey]) - Number(b[xKey]);
+    return dx !== 0 ? dx : Number(a[yKey]) - Number(b[yKey]);
+  });
+
+  const ids = frontier.map((p) => String(p[idKey] ?? `${p.flightId || ''}:${p.branchId || ''}`));
+  return { frontier, dominated, ids };
+}
+
+/**
+ * Builds scatter point summaries for every branch across 1..N flights.
+ * @param {Array<object>} flights
+ * @param {Record<string, object>} [healthByFlight]
+ */
+export function buildBranchScatterPoints(flights, healthByFlight = {}) {
+  const points = [];
+  for (const flight of Array.isArray(flights) ? flights : []) {
+    const branches = Array.isArray(flight?.branches) ? flight.branches : [];
+    const activeId = flight?.activeBranchId || branches[0]?.id;
+    const flightHealth = healthByFlight[flight.id];
+    for (const branch of branches) {
+      const metrics = branch.metrics || computeBranchMetrics(branch.steps || []);
+      const model = branch.model || flight.model || 'unknown-model';
+      const estimatedCostUsd = estimateBranchCostUsd(metrics, model);
+      const id = `${flight.id}::${branch.id}`;
+      points.push({
+        id,
+        flightId: flight.id,
+        flightTitle: flight.title,
+        branchId: branch.id,
+        branchName: branch.name || branch.label || branch.id,
+        isActive: branch.id === activeId,
+        model,
+        outcome: metrics.outcome,
+        stepCount: metrics.stepCount,
+        totalTokens: metrics.totalTokens,
+        totalLatencyMs: metrics.totalLatencyMs,
+        estimatedCostUsd,
+        healthScore: typeof flightHealth === 'number' && branch.id === activeId ? flightHealth : null
+      });
+    }
+  }
+  return points;
+}
+
+/**
  * Compares multiple flights (2..N) using each flight's active branch (or explicit branch map).
  *
  * @param {Array<object>} flights
@@ -156,8 +261,15 @@ export function compareMultipleFlights(flights, options = {}) {
     low: rows.reduce((acc, r) => acc + (r.anomaliesBySeverity.low || 0), 0)
   };
 
+  const healthByFlight = Object.fromEntries(rows.map((r) => [r.flightId, r.healthScore]));
+  const branchPoints = buildBranchScatterPoints(flights, healthByFlight);
+  const activePoints = branchPoints.filter((p) => p.isActive);
+  const paretoAll = computeParetoFrontier(branchPoints, { xKey: 'totalLatencyMs', yKey: 'estimatedCostUsd' });
+  const paretoActive = computeParetoFrontier(activePoints, { xKey: 'totalLatencyMs', yKey: 'estimatedCostUsd' });
+  const paretoPass = computeParetoFrontier(branchPoints, { xKey: 'totalLatencyMs', yKey: 'estimatedCostUsd', passOnly: true });
+
   return {
-    schema: 'agent-blackbox.multi-compare/3.0',
+    schema: 'agent-blackbox.multi-compare/3.1',
     generatedAt: new Date().toISOString(),
     flightCount: rows.length,
     baselineFlightId: baseline.flightId,
@@ -180,6 +292,14 @@ export function compareMultipleFlights(flights, options = {}) {
     })),
     aggregateAnomalies,
     toolMatrix,
+    branchPoints,
+    pareto: {
+      xKey: 'totalLatencyMs',
+      yKey: 'estimatedCostUsd',
+      allBranchIds: paretoAll.ids,
+      activeBranchIds: paretoActive.ids,
+      passBranchIds: paretoPass.ids
+    },
     rows
   };
 }
