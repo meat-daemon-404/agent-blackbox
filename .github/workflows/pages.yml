@@ -1,0 +1,65 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Assemble zero-CDN site bundle
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp pages/index.html _site/index.html
+          cp artifacts/multi-flight-report.html _site/multi-flight-report.html
+          cp artifacts/auth-refresh-demo.agentcast.html _site/auth-refresh-demo.agentcast.html
+          cp artifacts/sql-nplus1-demo.agentcast.html _site/sql-nplus1-demo.agentcast.html
+          cp artifacts/auth-refresh-demo.otlp.json _site/auth-refresh-demo.otlp.json
+          touch _site/.nojekyll
+
+      - name: Verify zero external CDNs & valid inline JS
+        run: |
+          node scripts/verify_export.mjs _site/auth-refresh-demo.agentcast.html _site/sql-nplus1-demo.agentcast.html _site/multi-flight-report.html
+          node -e "
+            const fs = require('node:fs');
+            const html = fs.readFileSync('_site/index.html', 'utf8');
+            if (/(?:src|href)=[\"']https?:\/\/(?!github\.com)/i.test(html)) {
+              throw new Error('Unexpected external CDN resource in _site/index.html');
+            }
+            console.log('[PASS] _site/index.html (0 external CDNs)');
+          "
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,6 +1,11 @@
 # agent-blackbox
 
+[![CI](https://github.com/meat-daemon-404/agent-blackbox/actions/workflows/ci.yml/badge.svg)](https://github.com/meat-daemon-404/agent-blackbox/actions/workflows/ci.yml)
+[![Pages](https://github.com/meat-daemon-404/agent-blackbox/actions/workflows/pages.yml/badge.svg)](https://meat-daemon-404.github.io/agent-blackbox/)
+
 > **Local-first Coding Agent Flight Recorder, Time-Forking Replay & Redacted `.agentcast.html` Exporter** — pure Node.js ESM, zero external npm dependencies, zero CDNs.
+>
+> **Live Interactive Demo Hub**: https://meat-daemon-404.github.io/agent-blackbox/
 
 Record coding-agent sessions as SHA-256 content-addressed step chains, **fork any recorded run at step `N`** to test an alternate strategy or model, compare branches side by side (outcome shift, token savings, latency delta, divergence index), and export **single-file, secret-redacted `.agentcast.html`** interactive replays that work offline anywhere.
 
