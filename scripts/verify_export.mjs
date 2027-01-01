@@ -20,12 +20,13 @@ for (const file of files) {
     issues.push('Contains external http(s) src/href reference');
   }
 
-  const dataMatch = html.match(/<script id="agentcast-data" type="application\/json">([\s\S]*?)<\/script>/);
+  const dataMatch = html.match(/<script id="(agentcast-data|report-data)" type="application\/json">([\s\S]*?)<\/script>/);
   if (!dataMatch) {
-    issues.push('Missing embedded agentcast-data JSON block');
+    issues.push('Missing embedded agentcast-data / report-data JSON block');
   } else {
-    const parsed = JSON.parse(dataMatch[1]);
-    const scan = scanSecrets(JSON.stringify(parsed.flight));
+    const parsed = JSON.parse(dataMatch[2]);
+    const targetPayload = dataMatch[1] === 'agentcast-data' ? parsed.flight : parsed;
+    const scan = scanSecrets(JSON.stringify(targetPayload));
     if (!scan.clean) {
       issues.push(`Residual secrets found: ${scan.matches.map((m) => m.ruleId).join(', ')}`);
     }

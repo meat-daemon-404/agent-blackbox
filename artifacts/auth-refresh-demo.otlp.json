@@ -1,0 +1,3562 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "agent-blackbox"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "stringValue": "3.0.0"
+            }
+          },
+          {
+            "key": "gen_ai.system",
+            "value": {
+              "stringValue": "cursor-agent"
+            }
+          },
+          {
+            "key": "agent_blackbox.flight.id",
+            "value": {
+              "stringValue": "auth-refresh-race-debug"
+            }
+          },
+          {
+            "key": "agent_blackbox.flight.title",
+            "value": {
+              "stringValue": "Fix concurrent 401 token refresh race"
+            }
+          },
+          {
+            "key": "agent_blackbox.redaction.count",
+            "value": {
+              "intValue": "9"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agent-blackbox",
+            "version": "3.0.0"
+          },
+          "spans": [
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "c92bacddb842602e",
+              "parentSpanId": "",
+              "name": "branch:branch-a-naive-retry",
+              "kind": 1,
+              "startTimeUnixNano": "1798467720000000000",
+              "endTimeUnixNano": "1798467731345000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "branch"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.title",
+                  "value": {
+                    "stringValue": "Fix concurrent 401 token refresh race"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.description",
+                  "value": {
+                    "stringValue": "Debug flaky parallel API calls during expired access-token rotation. Compare naive retry loop (Branch A) vs forked single-flight refresh mutex (Branch B)."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.repo",
+                  "value": {
+                    "stringValue": "acme/web-client"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.agent",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.tags",
+                  "value": {
+                    "stringValue": "[\"auth\",\"concurrency\",\"race-condition\",\"typescript\"]"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.name",
+                  "value": {
+                    "stringValue": "Branch A · Naive Retry Loop"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.label",
+                  "value": {
+                    "stringValue": "Branch A"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.parent_id",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.fork_point",
+                  "value": {
+                    "intValue": "-1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.fork_note",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.is_active",
+                  "value": {
+                    "boolValue": false
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "13810"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "1610"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 2,
+                "message": "outcome:fail"
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "c29e8adf091ed010",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "step:prompt",
+              "kind": 1,
+              "startTimeUnixNano": "1798467721000000000",
+              "endTimeUnixNano": "1798467721045000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-000-edd2bec8"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "prompt"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "User reports intermittent 401 logout storms"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "CI test \"handles 5 concurrent requests after access token expires\" fails ~40% of the time with 401 INVALID_REFRESH_TOKEN. Reported by [REDACTED:EMAIL]. Fix src/auth/session.ts without breaking offline caching."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "45"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "edd2bec848e2493c34cda2332086820e33949160ac0e7f60759ca1a3f01e80fb"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "655b56940abf201fa695cb697ac4281b276cfbfd88009285dba6412284e97298"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "420"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "420"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "35d86b03a2f764a8",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "step:thought",
+              "kind": 1,
+              "startTimeUnixNano": "1798467724000000000",
+              "endTimeUnixNano": "1798467724820000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-001-4af08b9c"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "thought"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Inspect session refresh lifecycle & test suite"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "I should reproduce the failing test first and inspect how src/auth/session.ts rotates refresh tokens. Suspect parallel callers are racing against rotating single-use refresh tokens."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "820"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "4af08b9ca554fbf212a16b2c59a4f6630e9d9c67748188350d7b387c83877e95"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "48b18f615e37b446684ed6c8b08a5bec117b00ed509c00580149d98dfd618c7c"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "510"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "145"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "655"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "0f61de3852a211c6",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "tool:grep_search",
+              "kind": 3,
+              "startTimeUnixNano": "1798467726000000000",
+              "endTimeUnixNano": "1798467726110000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "2"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-002-041a37be"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "grep \"refreshAccessToken\" across src/"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Searching for all call sites triggering token rotation."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "110"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "041a37bef5ec9e5b64fb870c540ca5266432cfbdd4c8c50c08c78e0f9711a113"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "f664729d5892a438c7cfb0afcc7f7fa6e6291b25cd9f17c3fb74bc2570b9d38e"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "grep_search"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": "{\"pattern\":\"refreshAccessToken\",\"path\":\"src/\"}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "540"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "68"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "608"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "9a97135fb88d9de1",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "tool:grep_search",
+              "kind": 1,
+              "startTimeUnixNano": "1798467727000000000",
+              "endTimeUnixNano": "1798467727065000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-003-251b2f3b"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_result"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Found 3 call sites & rotating token check"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Identified unguarded refreshAccessToken() called directly from concurrent 401 interceptors."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "65"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "251b2f3b1c7fd322c0572bfb72fed23e8f46a27bb424fdc953814156d5b7e664"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "cf9728818d67e274a1bcc525d580588eebb02e127230c1dcc8d67863bd84666e"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "grep_search"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": "src/auth/session.ts:41: export async function refreshAccessToken(force = false)\nsrc/api/client.ts:88: if (res.status === 401) await refreshAccessToken(true)\ntests/session.race.test.ts:19: Promise.all([api.get(\"/me\"), api.get(\"/org\"), api.get(\"/billing\")])\n# debug trace header captured: Authorization: Bearer [REDACTED:JWT]\n# local env snippet: OPENAI_API_KEY=[REDACTED:OPENAI_KEY]"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "680"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "680"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "e9d954d76564118b",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "tool:read_file",
+              "kind": 3,
+              "startTimeUnixNano": "1798467729000000000",
+              "endTimeUnixNano": "1798467729095000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "4"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-004-360805e5"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Read src/auth/session.ts"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Reading token store and refresh implementation."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "95"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "360805e58583bbdc39ef6e6077bac324a4466e2b6f6ac1961da717dfc24cd191"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "5e80e91507e1fc7a9374b1b82d94e886639243c1e896619f0a5c0017d1dfe343"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "read_file"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": "{\"path\":\"src/auth/session.ts\",\"startLine\":1,\"endLine\":72}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "720"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "52"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "772"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "1d8e9cf89ef0d200",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "tool:read_file",
+              "kind": 1,
+              "startTimeUnixNano": "1798467730000000000",
+              "endTimeUnixNano": "1798467730080000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "5"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-005-9f49cccc"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_result"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Read src/auth/session.ts (72 lines)"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "No in-flight deduplication; every concurrent caller posts the same rotating refresh_token."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "80"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "9f49cccce557bc16c5f42f878a1c3c8bd813515f2bb6ffa26a5d66503973eb79"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "772099cb62d90bff35d56d348699123c56451b916a722a54b774f836015e09d4"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "read_file"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": "export async function refreshAccessToken(force = false) {\n  const session = await tokenStore.load();\n  if (!force && !isExpired(session)) return session.accessToken;\n  const res = await fetch(\"/oauth/token\", {\n    method: \"POST\",\n    headers: { \"X-GitHub-Mirror\": \"[REDACTED:GITHUB_TOKEN]\" },\n    body: JSON.stringify({ refresh_token: session.refreshToken })\n  });\n  if (!res.ok) throw new AuthError(\"refresh_failed\", res.status);\n  const next = await res.json();\n  await tokenStore.save(next);\n  return next.accessToken;\n}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1120"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1120"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "5101d90b2b9abfe5",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "step:decision",
+              "kind": 1,
+              "startTimeUnixNano": "1798467734000000000",
+              "endTimeUnixNano": "1798467735150000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "6"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-006-ee018342"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "decision"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Add 3x jittered retry on 401 response"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Maybe the auth server just has transient replication lag. I will add a retry loop with random backoff inside refreshAccessToken()."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "1150"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "ee01834271d2ea6b467085f69e0ddc2207709ea884c27cba609c10bbd2b1585d"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "c0d72d39a0d7e4be30c87ce507c43a0dfc0536233965898ac78d5a96887fa1a9"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1210"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "240"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1450"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "272cba1f12315b33",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "step:file_patch",
+              "kind": 1,
+              "startTimeUnixNano": "1798467738000000000",
+              "endTimeUnixNano": "1798467739420000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "7"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-007-0a74e866"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "file_patch"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Patch src/auth/session.ts with retry loop"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Wrapped /oauth/token POST in a 3-attempt backoff retry."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "1420"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "0a74e86672be8a5f3fd9a1646917d18a220149f7dda47cfdc5e69ea4ca2bc083"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "223d8123c11e5cd7d6bee1792178d087a486fa84e6a06ab29f43852de7ba12a1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": "diff --git a/src/auth/session.ts b/src/auth/session.ts\n--- a/src/auth/session.ts\n+++ b/src/auth/session.ts\n@@ -41,11 +41,22 @@ export async function refreshAccessToken(force = false) {\n export async function refreshAccessToken(force = false) {\n   const session = await tokenStore.load();\n   if (!force && !isExpired(session)) return session.accessToken;\n-  const res = await fetch(\"/oauth/token\", {\n-    method: \"POST\",\n-    body: JSON.stringify({ refresh_token: session.refreshToken })\n-  });\n-  if (!res.ok) throw new AuthError(\"refresh_failed\", res.status);\n-  const next = await res.json();\n-  await tokenStore.save(next);\n-  return next.accessToken;\n+  let lastErr;\n+  for (let attempt = 0; attempt < 3; attempt++) {\n+    const res = await fetch(\"/oauth/token\", {\n+      method: \"POST\",\n+      body: JSON.stringify({ refresh_token: session.refreshToken })\n+    });\n+    if (res.ok) {\n+      const next = await res.json();\n+      await tokenStore.save(next);\n+      return next.accessToken;\n+    }\n+    lastErr = new AuthError(\"refresh_failed\", res.status);\n+    await sleep(80 * (attempt + 1) + Math.random() * 40);\n+  }\n+  throw lastErr;\n }"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": "[\"src/auth/session.ts\"]"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1350"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "390"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1740"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1798467738000000000",
+                  "name": "file_patch",
+                  "attributes": [
+                    {
+                      "key": "patch.files",
+                      "value": {
+                        "stringValue": "[\"src/auth/session.ts\"]"
+                      }
+                    },
+                    {
+                      "key": "patch.bytes",
+                      "value": {
+                        "intValue": "1146"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "87df1bf5e04da1b1",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "tool:bash",
+              "kind": 1,
+              "startTimeUnixNano": "1798467745000000000",
+              "endTimeUnixNano": "1798467747480000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "8"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-008-ad977b55"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "test_run"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Run tests/session.race.test.ts (5 runs)"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Retry amplified the thundering herd: 9 POSTs sent instead of 1, invalidating the refresh token family."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "2480"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "ad977b55cdb676909830f0e230821b901289e6b7862f9c792b5da74fc4077768"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "91768ec71dede320d6df0053114e2414cc67637111fe220f0532fb4171d3f6b0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "bash"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": "{\"command\":\"node --test tests/session.race.test.ts\"}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": "FAIL tests/session.race.test.ts\n  × handles 5 concurrent requests after access token expires (418ms)\n    AuthError: refresh_failed (401 INVALID_REFRESH_TOKEN)\n    Expected /oauth/token call count: 1, Received: 9\n    AWS trace bucket: [REDACTED:AWS_ACCESS_KEY]\nTests: 1 failed, 2 passed, 3 total"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1620"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "115"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1735"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1798467747480000000",
+                  "name": "exception",
+                  "attributes": [
+                    {
+                      "key": "exception.type",
+                      "value": {
+                        "stringValue": "test_run"
+                      }
+                    },
+                    {
+                      "key": "exception.message",
+                      "value": {
+                        "stringValue": "Retry amplified the thundering herd: 9 POSTs sent instead of 1, invalidating the refresh token family."
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {
+                "code": 2,
+                "message": "exit:1"
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "2d9e7662d49f4e25",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "step:error",
+              "kind": 1,
+              "startTimeUnixNano": "1798467748000000000",
+              "endTimeUnixNano": "1798467749640000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "9"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-009-b35a46ba"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "error"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Token family revoked by OAuth server"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "AuthError: Reuse of rotated refresh_token triggered RFC 6819 token family revocation across all 5 parallel callers. Retrying makes the race worse."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "1640"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "b35a46ba5f7295bd2bd9312ff571670b7723c8f65df9096ccf6661c31bf39993"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "073a5bc3bd35204322de37876dc6b7a736b9a3277853ed554f4cc840091a0a92"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1740"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "280"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "2020"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1798467749640000000",
+                  "name": "exception",
+                  "attributes": [
+                    {
+                      "key": "exception.type",
+                      "value": {
+                        "stringValue": "error"
+                      }
+                    },
+                    {
+                      "key": "exception.message",
+                      "value": {
+                        "stringValue": "AuthError: Reuse of rotated refresh_token triggered RFC 6819 token family revocation across all 5 parallel callers. Retrying makes the race worse."
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {
+                "code": 2,
+                "message": "exit:1"
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "8be465dbeffa7795",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "step:file_patch",
+              "kind": 1,
+              "startTimeUnixNano": "1798467754000000000",
+              "endTimeUnixNano": "1798467755290000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "10"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-010-9621a935"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "file_patch"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Second patch: add ad-hoc setTimeout delay"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Attempted to stagger callers with random 0-50ms sleep."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "1290"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "9621a935fef32a9f2d3bbed217dd8ea112f9bcaa4fa2e3afdc8695725fc78bce"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "dbb9c88e24506c4710eadd1ecda9aead3ec9b9325dda89d552ace681c5a38ebd"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": "diff --git a/src/auth/session.ts b/src/auth/session.ts\n--- a/src/auth/session.ts\n+++ b/src/auth/session.ts\n@@ -41,6 +41,7 @@ export async function refreshAccessToken(force = false) {\n export async function refreshAccessToken(force = false) {\n+  await sleep(Math.random() * 50); // stagger callers\n   const session = await tokenStore.load();"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": "[\"src/auth/session.ts\"]"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1890"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "210"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "2100"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1798467754000000000",
+                  "name": "file_patch",
+                  "attributes": [
+                    {
+                      "key": "patch.files",
+                      "value": {
+                        "stringValue": "[\"src/auth/session.ts\"]"
+                      }
+                    },
+                    {
+                      "key": "patch.bytes",
+                      "value": {
+                        "intValue": "340"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "1903d5abebc148c6",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "tool:bash",
+              "kind": 1,
+              "startTimeUnixNano": "1798467761000000000",
+              "endTimeUnixNano": "1798467763150000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-011-cb4106fc"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "test_run"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Re-run tests/session.race.test.ts"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Still races under CI load — failed deterministically on call count assertion."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "2150"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "cb4106fc0e505a1ef3e28e30d2cce5b1a1fc9b4c1e9781e295e4f028aa398456"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "7f9217c75638ff96b6a8983eb353f46694194ac2735a888710ca3d154651d974"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "bash"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": "{\"command\":\"node --test tests/session.race.test.ts\"}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": "FAIL tests/session.race.test.ts\n  × handles 5 concurrent requests after access token expires (512ms)\n    Expected /oauth/token call count: 1, Received: 5\nTests: 1 failed, 2 passed, 3 total"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "2010"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "110"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "2120"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1798467763150000000",
+                  "name": "exception",
+                  "attributes": [
+                    {
+                      "key": "exception.type",
+                      "value": {
+                        "stringValue": "test_run"
+                      }
+                    },
+                    {
+                      "key": "exception.message",
+                      "value": {
+                        "stringValue": "Still races under CI load — failed deterministically on call count assertion."
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {
+                "code": 2,
+                "message": "exit:1"
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "06c80f06c6a83f60",
+              "parentSpanId": "c92bacddb842602e",
+              "name": "branch:branch-b-single-flight",
+              "kind": 1,
+              "startTimeUnixNano": "1798797157453000000",
+              "endTimeUnixNano": "1798797161438000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "branch"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.title",
+                  "value": {
+                    "stringValue": "Fix concurrent 401 token refresh race"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.description",
+                  "value": {
+                    "stringValue": "Debug flaky parallel API calls during expired access-token rotation. Compare naive retry loop (Branch A) vs forked single-flight refresh mutex (Branch B)."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.repo",
+                  "value": {
+                    "stringValue": "acme/web-client"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.agent",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.tags",
+                  "value": {
+                    "stringValue": "[\"auth\",\"concurrency\",\"race-condition\",\"typescript\"]"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.name",
+                  "value": {
+                    "stringValue": "Branch B · Single-Flight Mutex"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.label",
+                  "value": {
+                    "stringValue": "Branch B"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.parent_id",
+                  "value": {
+                    "stringValue": "branch-a-naive-retry"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.fork_point",
+                  "value": {
+                    "intValue": "6"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.fork_note",
+                  "value": {
+                    "stringValue": "Fork at step #6 before naive retry: coalesce concurrent refreshAccessToken() calls via an in-flight Promise mutex + epoch check."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.is_active",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "7690"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "835"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "c0bd2f2bdecb14fa",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "step:prompt",
+              "kind": 1,
+              "startTimeUnixNano": "1798467721000000000",
+              "endTimeUnixNano": "1798467721045000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-000-edd2bec8"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "prompt"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "User reports intermittent 401 logout storms"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "CI test \"handles 5 concurrent requests after access token expires\" fails ~40% of the time with 401 INVALID_REFRESH_TOKEN. Reported by [REDACTED:EMAIL]. Fix src/auth/session.ts without breaking offline caching."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "45"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "edd2bec848e2493c34cda2332086820e33949160ac0e7f60759ca1a3f01e80fb"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "655b56940abf201fa695cb697ac4281b276cfbfd88009285dba6412284e97298"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "420"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "420"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "12e8a96732f69b34",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "step:thought",
+              "kind": 1,
+              "startTimeUnixNano": "1798467724000000000",
+              "endTimeUnixNano": "1798467724820000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-001-4af08b9c"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "thought"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Inspect session refresh lifecycle & test suite"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "I should reproduce the failing test first and inspect how src/auth/session.ts rotates refresh tokens. Suspect parallel callers are racing against rotating single-use refresh tokens."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "820"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "4af08b9ca554fbf212a16b2c59a4f6630e9d9c67748188350d7b387c83877e95"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "48b18f615e37b446684ed6c8b08a5bec117b00ed509c00580149d98dfd618c7c"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "510"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "145"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "655"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "df85c5914a5ef37b",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "tool:grep_search",
+              "kind": 3,
+              "startTimeUnixNano": "1798467726000000000",
+              "endTimeUnixNano": "1798467726110000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "2"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-002-041a37be"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "grep \"refreshAccessToken\" across src/"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Searching for all call sites triggering token rotation."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "110"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "041a37bef5ec9e5b64fb870c540ca5266432cfbdd4c8c50c08c78e0f9711a113"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "f664729d5892a438c7cfb0afcc7f7fa6e6291b25cd9f17c3fb74bc2570b9d38e"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "grep_search"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": "{\"pattern\":\"refreshAccessToken\",\"path\":\"src/\"}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "540"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "68"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "608"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "606254f61bf3a02e",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "tool:grep_search",
+              "kind": 1,
+              "startTimeUnixNano": "1798467727000000000",
+              "endTimeUnixNano": "1798467727065000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-003-251b2f3b"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_result"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Found 3 call sites & rotating token check"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Identified unguarded refreshAccessToken() called directly from concurrent 401 interceptors."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "65"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "251b2f3b1c7fd322c0572bfb72fed23e8f46a27bb424fdc953814156d5b7e664"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "cf9728818d67e274a1bcc525d580588eebb02e127230c1dcc8d67863bd84666e"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "grep_search"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": "src/auth/session.ts:41: export async function refreshAccessToken(force = false)\nsrc/api/client.ts:88: if (res.status === 401) await refreshAccessToken(true)\ntests/session.race.test.ts:19: Promise.all([api.get(\"/me\"), api.get(\"/org\"), api.get(\"/billing\")])\n# debug trace header captured: Authorization: Bearer [REDACTED:JWT]\n# local env snippet: OPENAI_API_KEY=[REDACTED:OPENAI_KEY]"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "680"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "680"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "59c773d29b133b73",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "tool:read_file",
+              "kind": 3,
+              "startTimeUnixNano": "1798467729000000000",
+              "endTimeUnixNano": "1798467729095000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "4"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-004-360805e5"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_call"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Read src/auth/session.ts"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Reading token store and refresh implementation."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "95"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "360805e58583bbdc39ef6e6077bac324a4466e2b6f6ac1961da717dfc24cd191"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "5e80e91507e1fc7a9374b1b82d94e886639243c1e896619f0a5c0017d1dfe343"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "read_file"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": "{\"path\":\"src/auth/session.ts\",\"startLine\":1,\"endLine\":72}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "720"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "52"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "772"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "024564991e315f72",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "tool:read_file",
+              "kind": 1,
+              "startTimeUnixNano": "1798467730000000000",
+              "endTimeUnixNano": "1798467730080000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "5"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-005-9f49cccc"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "tool_result"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Read src/auth/session.ts (72 lines)"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "No in-flight deduplication; every concurrent caller posts the same rotating refresh_token."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "80"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "9f49cccce557bc16c5f42f878a1c3c8bd813515f2bb6ffa26a5d66503973eb79"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "772099cb62d90bff35d56d348699123c56451b916a722a54b774f836015e09d4"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "read_file"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": "export async function refreshAccessToken(force = false) {\n  const session = await tokenStore.load();\n  if (!force && !isExpired(session)) return session.accessToken;\n  const res = await fetch(\"/oauth/token\", {\n    method: \"POST\",\n    headers: { \"X-GitHub-Mirror\": \"[REDACTED:GITHUB_TOKEN]\" },\n    body: JSON.stringify({ refresh_token: session.refreshToken })\n  });\n  if (!res.ok) throw new AuthError(\"refresh_failed\", res.status);\n  const next = await res.json();\n  await tokenStore.save(next);\n  return next.accessToken;\n}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1120"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1120"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "980999fab43c492a",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "step:decision",
+              "kind": 1,
+              "startTimeUnixNano": "1798467733000000000",
+              "endTimeUnixNano": "1798467733890000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "6"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-006-95a83320"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "decision"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Coalesce concurrent calls via single-flight Promise"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Do NOT retry rotated refresh tokens. Store module-level `inflightRefresh: Promise<string> | null` so all concurrent 401 callers await the exact same refresh request, clearing it in `finally`."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "890"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "95a83320ddd3f45935212a91233aae02e7a692853d96ef6b4f252005e175e4c1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "14a21b218f8efabdb09e2f78f69f75074c2b734ac29c9f31624f537502bfe9b4"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1150"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "195"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1345"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "0e81a209936e6e2b",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "step:file_patch",
+              "kind": 1,
+              "startTimeUnixNano": "1798467736000000000",
+              "endTimeUnixNano": "1798467737120000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "7"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-007-d5b9fe25"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "file_patch"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Patch src/auth/session.ts with single-flight lock"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "Added single-flight Promise coalescing with deterministic cleanup in finally."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "1120"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "d5b9fe254a7cffc26a5e58069c860573801c7188fa854831a5651d2007944099"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "6de31509730449c626a4e4129f22d435caf50f185e6ef9b942a4b738d31e771d"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": "diff --git a/src/auth/session.ts b/src/auth/session.ts\n--- a/src/auth/session.ts\n+++ b/src/auth/session.ts\n@@ -38,14 +38,24 @@\n+let inflightRefresh: Promise<string> | null = null;\n+\n export async function refreshAccessToken(force = false) {\n   const session = await tokenStore.load();\n   if (!force && !isExpired(session)) return session.accessToken;\n-  const res = await fetch(\"/oauth/token\", {\n-    method: \"POST\",\n-    body: JSON.stringify({ refresh_token: session.refreshToken })\n-  });\n-  if (!res.ok) throw new AuthError(\"refresh_failed\", res.status);\n-  const next = await res.json();\n-  await tokenStore.save(next);\n-  return next.accessToken;\n+  if (inflightRefresh) return inflightRefresh;\n+  inflightRefresh = (async () => {\n+    const res = await fetch(\"/oauth/token\", {\n+      method: \"POST\",\n+      body: JSON.stringify({ refresh_token: session.refreshToken })\n+    });\n+    if (!res.ok) throw new AuthError(\"refresh_failed\", res.status);\n+    const next = await res.json();\n+    await tokenStore.save(next);\n+    return next.accessToken;\n+  })().finally(() => {\n+    inflightRefresh = null;\n+  });\n+  return inflightRefresh;\n }"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": "[\"src/auth/session.ts\"]"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1240"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "290"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1530"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1798467736000000000",
+                  "name": "file_patch",
+                  "attributes": [
+                    {
+                      "key": "patch.files",
+                      "value": {
+                        "stringValue": "[\"src/auth/session.ts\"]"
+                      }
+                    },
+                    {
+                      "key": "patch.bytes",
+                      "value": {
+                        "intValue": "1142"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            },
+            {
+              "traceId": "585a21c48b9a0abc681e393cb4c985ab",
+              "spanId": "6be1090bfc4dead8",
+              "parentSpanId": "06c80f06c6a83f60",
+              "name": "tool:bash",
+              "kind": 1,
+              "startTimeUnixNano": "1798467740000000000",
+              "endTimeUnixNano": "1798467740760000000",
+              "attributes": [
+                {
+                  "key": "agent_blackbox.span_role",
+                  "value": {
+                    "stringValue": "step"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.flight.id",
+                  "value": {
+                    "stringValue": "auth-refresh-race-debug"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.branch.id",
+                  "value": {
+                    "stringValue": "branch-b-single-flight"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.index",
+                  "value": {
+                    "intValue": "8"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.id",
+                  "value": {
+                    "stringValue": "step-008-53ab46c5"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.type",
+                  "value": {
+                    "stringValue": "test_run"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.title",
+                  "value": {
+                    "stringValue": "Run tests/session.race.test.ts (50x stress)"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content",
+                  "value": {
+                    "stringValue": "All 3 tests passed with exactly 1 /oauth/token POST across 5 concurrent callers."
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.latency_ms",
+                  "value": {
+                    "intValue": "760"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.content_hash",
+                  "value": {
+                    "stringValue": "53ab46c5defffc3e4d8738b1def8d24dd44b410a806508b790121f2f1a95b1de"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.step_hash",
+                  "value": {
+                    "stringValue": "9c657418c60c39aa7cc7fd8467cf605a528c20b12316ae2446c96aa0d82af6a1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.tool",
+                  "value": {
+                    "stringValue": "bash"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.args",
+                  "value": {
+                    "stringValue": "{\"command\":\"node --test --test-name-pattern=\\\"concurrent\\\" tests/session.race.test.ts\"}"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.output",
+                  "value": {
+                    "stringValue": "PASS tests/session.race.test.ts\n  ✓ handles 5 concurrent requests after access token expires (48ms)\n  ✓ clears inflight lock after network rejection (21ms)\n  ✓ avoids redundant refresh when token already fresh (14ms)\nTests: 3 passed, 3 total | /oauth/token calls: 1"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.patch",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.files",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.exit_code",
+                  "value": {
+                    "intValue": "0"
+                  }
+                },
+                {
+                  "key": "agent_blackbox.step.meta",
+                  "value": {
+                    "stringValue": ""
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "claude-3.7-sonnet"
+                  }
+                },
+                {
+                  "key": "gen_ai.system",
+                  "value": {
+                    "stringValue": "cursor-agent"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1310"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "85"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.total_tokens",
+                  "value": {
+                    "intValue": "1395"
+                  }
+                }
+              ],
+              "events": [],
+              "status": {
+                "code": 1,
+                "message": ""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

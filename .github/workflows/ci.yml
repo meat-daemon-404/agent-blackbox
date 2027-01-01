@@ -30,8 +30,9 @@ jobs:
       - name: Run test suite
         run: npm test
 
-      - name: Export and verify demo .agentcast.html artifacts
+      - name: Export and verify demo .agentcast.html, OTLP & report artifacts
         run: |
           node src/cli.js demo --export artifacts --store .agent-blackbox-ci
-          node scripts/verify_export.mjs artifacts/auth-refresh-demo.agentcast.html artifacts/sql-nplus1-demo.agentcast.html
+          node scripts/verify_export.mjs artifacts/auth-refresh-demo.agentcast.html artifacts/sql-nplus1-demo.agentcast.html artifacts/multi-flight-report.html
+          test -s artifacts/auth-refresh-demo.otlp.json
           rm -rf .agent-blackbox-ci

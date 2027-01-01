@@ -20,6 +20,10 @@ import { redactFlight, redactText, scanSecrets } from './core/redactor.js';
 import { importJsonlTranscript, getDemoFlights } from './core/importers.js';
 import { writeAgentcastFile } from './core/exporter.js';
 import { computeFlightStats } from './core/stats.js';
+import { writeOtlpFile, readOtlpFile } from './core/otlp.js';
+import { detectAnomalies } from './core/anomalies.js';
+import { compareMultipleFlights } from './core/multi_compare.js';
+import { writeFlightReportFile } from './core/report_exporter.js';
 import { createServer } from './server.js';
 
 function parseArgs(argv) {
@@ -79,8 +83,13 @@ Commands:
   serve    [--port 4747] [--host 127.0.0.1] [--store .agent-blackbox]
   demo     [--export <dir>] [--store .agent-blackbox]
   list     [--store .agent-blackbox]
-  verify   <flightId|file> [--store .agent-blackbox]
-  stats    <flightId|file> [--store .agent-blackbox]
+  verify        <flightId|file> [--store .agent-blackbox]
+  stats         <flightId|file> [--store .agent-blackbox]
+  export-otlp   <flightId|file> --out <file.otlp.json>
+  import-otlp   <file.otlp.json> [--title <name>] [--store .agent-blackbox]
+  anomalies     <flightId|file> [--json] [--store .agent-blackbox]
+  compare-multi <id1> <id2> [...] [--baseline <id>] [--store .agent-blackbox]
+  report        <id1> [id2 ...] --out <report.html> [--theme dark|light] [--title <name>]
 
 Global options:
   --store <dir>   Local step store directory (default: ./.agent-blackbox)
@@ -120,6 +129,17 @@ async function main() {
           `[export] ${res.outPath} (${(res.bytes / 1024).toFixed(1)} KB, ${res.redactionReport.totalRedactions} secrets scrubbed, integrity=${res.integrity.valid})`
         );
       }
+      const authDemo = demos.find((d) => d.id === 'auth-refresh-race-debug');
+      if (authDemo) {
+        const otlpRes = writeOtlpFile(authDemo, path.join(outDir, 'auth-refresh-demo.otlp.json'));
+        console.log(
+          `[otlp] ${otlpRes.outPath} (${(otlpRes.bytes / 1024).toFixed(1)} KB, ${otlpRes.spanCount} spans, ${otlpRes.redactionReport.totalRedactions} secrets scrubbed)`
+        );
+      }
+      const repRes = writeFlightReportFile(demos, path.join(outDir, 'multi-flight-report.html'));
+      console.log(
+        `[report] ${repRes.outPath} (${(repRes.bytes / 1024).toFixed(1)} KB, ${repRes.comparison.flightCount} flights, ${repRes.findings.length} anomalies, ${repRes.redactionSummary.totalRedactions} secrets scrubbed)`
+      );
     }
     return;
   }
@@ -269,6 +289,73 @@ async function main() {
     const target = positionals[0];
     const flight = loadFlightOrFile(target, store);
     console.log(JSON.stringify(computeFlightStats(flight), null, 2));
+    return;
+  }
+
+  if (command === 'export-otlp') {
+    const target = positionals[0];
+    const flight = loadFlightOrFile(target, store);
+    const outPath = typeof flags.out === 'string' ? flags.out : `${flight.id}.otlp.json`;
+    const res = writeOtlpFile(flight, outPath);
+    console.log(
+      `[export-otlp] Wrote ${res.outPath} (${(res.bytes / 1024).toFixed(1)} KB | spans=${res.spanCount} | redactions=${res.redactionReport.totalRedactions})`
+    );
+    return;
+  }
+
+  if (command === 'import-otlp') {
+    const target = positionals[0];
+    if (!target) throw new Error('OTLP/JSON file path is required.');
+    const res = readOtlpFile(target, {
+      id: typeof flags.id === 'string' ? flags.id : undefined,
+      title: typeof flags.title === 'string' ? flags.title : undefined,
+      repo: typeof flags.repo === 'string' ? flags.repo : undefined
+    });
+    const file = store.saveFlight(res.flight);
+    console.log(
+      `[import-otlp] Imported ${res.importedSteps} step(s) across ${res.importedBranches} branch(es) -> ${res.flight.id} (${file})`
+    );
+    return;
+  }
+
+  if (command === 'anomalies' || command === 'detect') {
+    const target = positionals[0];
+    const flight = loadFlightOrFile(target, store);
+    const report = detectAnomalies(flight);
+    console.log(JSON.stringify(report, null, 2));
+    if (flags['fail-on-critical'] && report.bySeverity.critical > 0) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (command === 'compare-multi' || command === 'compare') {
+    if (positionals.length < 2) {
+      throw new Error('compare-multi requires at least 2 flight IDs or JSON paths.');
+    }
+    const flights = positionals.map((t) => loadFlightOrFile(t, store));
+    const result = compareMultipleFlights(flights, {
+      baselineId: typeof flags.baseline === 'string' ? flags.baseline : undefined
+    });
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+
+  if (command === 'report') {
+    const targets = positionals.length > 0 ? positionals : store.listFlights().map((f) => f.id);
+    if (targets.length === 0) {
+      throw new Error('No flights available for report generation.');
+    }
+    const flights = targets.map((t) => loadFlightOrFile(t, store));
+    const outPath = typeof flags.out === 'string' ? flags.out : 'flight-report.html';
+    const res = writeFlightReportFile(flights, outPath, {
+      title: typeof flags.title === 'string' ? flags.title : undefined,
+      defaultTheme: flags.theme === 'light' ? 'light' : 'dark',
+      baselineId: typeof flags.baseline === 'string' ? flags.baseline : undefined
+    });
+    console.log(
+      `[report] Wrote ${res.outPath} (${(res.bytes / 1024).toFixed(1)} KB | flights=${res.comparison.flightCount} | anomalies=${res.findings.length} | redactions=${res.redactionSummary.totalRedactions})`
+    );
     return;
   }
 

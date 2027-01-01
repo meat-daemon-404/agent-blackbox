@@ -6,6 +6,7 @@
 
 import { FlightRecorder } from './recorder.js';
 import { getDemoFlights } from '../demo/flights.js';
+import { isOtlpPayload, importOtlpJson } from './otlp.js';
 
 function extractText(content) {
   if (typeof content === 'string') return content;
@@ -250,6 +251,17 @@ export function importJsonlTranscript(rawText, options = {}) {
 
   const skippedLines = [];
   let entries = [];
+  if (trimmed.startsWith('{') && (options.format === 'otlp' || !options.format || options.format === 'auto')) {
+    try {
+      const maybeObj = JSON.parse(trimmed);
+      if (isOtlpPayload(maybeObj)) {
+        const res = importOtlpJson(maybeObj, options);
+        return { ...res, skippedLines: [] };
+      }
+    } catch {
+      // fall through to JSONL line parser
+    }
+  }
   if (trimmed.startsWith('[')) {
     const parsed = JSON.parse(trimmed);
     if (!Array.isArray(parsed)) throw new Error('JSON array expected.');

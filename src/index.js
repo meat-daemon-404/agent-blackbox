@@ -45,4 +45,29 @@ export {
   writeAgentcastFile
 } from './core/exporter.js';
 
+export {
+  OTLP_SCOPE_NAME,
+  OTLP_SCOPE_VERSION,
+  isOtlpPayload,
+  exportOtlpJson,
+  importOtlpJson,
+  writeOtlpFile,
+  readOtlpFile
+} from './core/otlp.js';
+
+export {
+  DEFAULT_THRESHOLDS,
+  detectAnomalies
+} from './core/anomalies.js';
+
+export {
+  estimateBranchCostUsd,
+  compareMultipleFlights
+} from './core/multi_compare.js';
+
+export {
+  exportFlightReportHtml,
+  writeFlightReportFile
+} from './core/report_exporter.js';
+
 export { createServer } from './server.js';

@@ -15,6 +15,10 @@ import { redactFlight, redactText, scanSecrets } from './core/redactor.js';
 import { importJsonlTranscript, getDemoFlights } from './core/importers.js';
 import { exportAgentcastHtml } from './core/exporter.js';
 import { computeFlightStats, buildWaterfallSpans } from './core/stats.js';
+import { exportOtlpJson, importOtlpJson } from './core/otlp.js';
+import { detectAnomalies } from './core/anomalies.js';
+import { compareMultipleFlights } from './core/multi_compare.js';
+import { exportFlightReportHtml } from './core/report_exporter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,7 +120,7 @@ export function createServer(options = {}) {
         return sendJson(res, 200, {
           ok: true,
           service: 'agent-blackbox',
-          version: '1.0.0',
+          version: '3.0.0',
           flightCount: store.listFlights().length
         });
       }
@@ -161,6 +165,79 @@ export function createServer(options = {}) {
         });
         store.saveFlight(imported.flight);
         return sendJson(res, 201, imported);
+      }
+
+      // Import OTLP/JSON trace
+      if (method === 'POST' && pathname === '/api/import/otlp') {
+        const body = await readBody(req);
+        const payload = body.otlp !== undefined ? body.otlp : body;
+        const imported = importOtlpJson(payload, {
+          id: body.id,
+          title: body.title,
+          repo: body.repo,
+          agent: body.agent,
+          model: body.model
+        });
+        store.saveFlight(imported.flight);
+        return sendJson(res, 201, imported);
+      }
+
+      // Multi-trace comparison (2..N flights)
+      if (method === 'POST' && pathname === '/api/compare-multi') {
+        const body = await readBody(req);
+        const ids = Array.isArray(body.flightIds) ? body.flightIds : [];
+        const flights = ids.length
+          ? ids.map((id) => {
+              const f = store.loadFlight(id);
+              if (!f) {
+                const err = new Error(`Flight not found: ${id}`);
+                err.statusCode = 404;
+                throw err;
+              }
+              return f;
+            })
+          : Array.isArray(body.flights)
+            ? body.flights
+            : [];
+        const result = compareMultipleFlights(flights, {
+          baselineId: body.baselineId,
+          branchByFlight: body.branchByFlight,
+          anomalyThresholds: body.anomalyThresholds
+        });
+        return sendJson(res, 200, result);
+      }
+
+      // Multi-flight HTML observability report
+      if (method === 'POST' && pathname === '/api/report') {
+        const body = await readBody(req);
+        const ids = Array.isArray(body.flightIds) ? body.flightIds : [];
+        const flights = ids.length
+          ? ids.map((id) => {
+              const f = store.loadFlight(id);
+              if (!f) {
+                const err = new Error(`Flight not found: ${id}`);
+                err.statusCode = 404;
+                throw err;
+              }
+              return f;
+            })
+          : Array.isArray(body.flights)
+            ? body.flights
+            : store.listFlights().map((meta) => store.loadFlight(meta.id)).filter(Boolean);
+        const result = exportFlightReportHtml(flights, {
+          title: body.title,
+          defaultTheme: body.theme === 'light' ? 'light' : 'dark',
+          baselineId: body.baselineId,
+          anomalyThresholds: body.anomalyThresholds
+        });
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Agent-Blackbox-Redactions': String(result.redactionSummary.totalRedactions)
+        });
+        res.end(result.html);
+        return;
       }
 
       // Standalone text redaction check
@@ -245,6 +322,40 @@ export function createServer(options = {}) {
             waterfall[b.id] = buildWaterfallSpans(b.steps || []);
           }
           return sendJson(res, 200, { flight_stats: stats, waterfallByBranch: waterfall });
+        }
+
+        if (method === 'GET' && sub === 'anomalies') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          return sendJson(res, 200, detectAnomalies(flight));
+        }
+
+        if (method === 'GET' && sub === 'otlp') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const result = exportOtlpJson(flight);
+          res.writeHead(200, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Agent-Blackbox-Redactions': String(result.redactionReport.totalRedactions)
+          });
+          res.end(JSON.stringify(result.otlp, null, 2));
+          return;
+        }
+
+        if (method === 'GET' && sub === 'report') {
+          const flight = store.loadFlight(flightId);
+          if (!flight) return sendError(res, 404, `Flight not found: ${flightId}`);
+          const theme = url.searchParams.get('theme') === 'light' ? 'light' : 'dark';
+          const result = exportFlightReportHtml(flight, { defaultTheme: theme });
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Agent-Blackbox-Redactions': String(result.redactionSummary.totalRedactions)
+          });
+          res.end(result.html);
+          return;
         }
 
         if (method === 'GET' && sub === 'compare') {

@@ -27,6 +27,15 @@ Record coding-agent sessions as SHA-256 content-addressed step chains, **fork an
   - Ships 2 built-in multi-branch demo flights:
     1. `auth-refresh-race-debug` — Naive retry loop (`FAIL`) vs forked single-flight Promise mutex (`PASS`)
     2. `sql-nplus1-refactor` — `Promise.all` pool exhaustion (`FAIL`) vs forked batched `ANY($1)` query (`PASS`)
+- **OpenTelemetry OTLP/JSON Trace Bridge (`src/core/otlp.js`)**
+  - Losslessly exports multi-branch flights to standard OTLP/JSON (`resourceSpans -> scopeSpans -> spans`) with GenAI semantic attributes, nanosecond timestamps, `file_patch`/`exception` events, and mandatory secret redaction
+  - Imports both `agent-blackbox`-exported multi-branch OTLP traces and third-party OpenTelemetry GenAI spans (also auto-detected by `importJsonlTranscript`)
+- **Automated Anomaly & Regression Detector (`src/core/anomalies.js`)**
+  - Deterministic checks for `repeated_tool_loop`, `token_spike`, `latency_spike`, `cost_regression`, `error_cascade`, `excessive_retries`, `empty_or_stalled_step`, and `unredacted_secret_exposure`
+  - Computes severity breakdown, actionable recommendations, and overall `healthScore` (`0–100`)
+- **Multi-Trace Comparison & Zero-CDN HTML Report (`src/core/multi_compare.js`, `src/core/report_exporter.js`)**
+  - Compares `2..N` flights across outcome, health score, tokens, estimated USD cost, P50/P95 latency, tool call matrix, and baseline deltas
+  - Exports single-file, redacted, zero-CDN interactive `.html` observability reports with inline SVG bar/severity charts and filterable anomaly tables
 - **Local Workbench Server & CLI (`src/server.js`, `src/cli.js`, `public/`)**
   - Pure `node:http` REST API + zero-CDN SPA workbench to browse flights, record steps live, import JSONL, fork at any step, inspect redactions, and export `.agentcast.html`
 
@@ -55,6 +64,13 @@ node src/cli.js export auth-refresh-race-debug --out artifacts/my-flight.agentca
 
 # 6. Scrub secrets directly from a transcript file
 node src/cli.js redact raw-session.jsonl --out safe-session.jsonl
+
+# 7. v3.0 OpenTelemetry OTLP bridge, anomaly audit, multi-trace compare & HTML report
+node src/cli.js export-otlp auth-refresh-race-debug --out artifacts/auth-refresh-demo.otlp.json
+node src/cli.js import-otlp artifacts/auth-refresh-demo.otlp.json --id imported-otlp
+node src/cli.js anomalies auth-refresh-race-debug --fail-on-critical
+node src/cli.js compare-multi auth-refresh-race-debug sql-nplus1-refactor
+node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out artifacts/multi-flight-report.html
 ```
 
 ---
@@ -89,13 +105,18 @@ node scripts/bench.mjs
 ```
 src/
   index.js                 Public ESM library exports
-  cli.js                   CLI: record | fork | export | redact | serve | demo | list | verify
+  cli.js                   CLI: record | fork | export | redact | serve | demo | list | verify | stats | export-otlp | import-otlp | anomalies | compare-multi | report
   server.js                Zero-dependency HTTP REST API + static UI server
   core/
     redactor.js            16-rule secret scrubber + residual scanner
     recorder.js            SHA-256 content-addressed step chain & FlightStore
     forker.js              Time-forking engine & branch comparison diff analyzer
-    importers.js           Generic JSONL / OpenAI / Claude log auto-importer
+    stats.js               flight_stats & waterfall span analytics (P50/P95, fork depth, tools)
+    otlp.js                OpenTelemetry OTLP/JSON importer/exporter (GenAI attrs, redacted)
+    anomalies.js           Loop, spike, error-cascade, cost-regression & secret detector
+    multi_compare.js       2..N flight comparison matrix, USD cost model & ranking scorecard
+    report_exporter.js     Zero-CDN single-file interactive HTML flight report exporter
+    importers.js           Generic JSONL / OpenAI / Claude / OTLP log auto-importer
     player-template.js     Zero-CDN standalone .agentcast.html player template
     exporter.js            Safe JSON escaping, strict redaction & HTML bundler
   demo/
