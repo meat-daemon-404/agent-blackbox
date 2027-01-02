@@ -22,8 +22,13 @@ import { writeAgentcastFile } from './core/exporter.js';
 import { computeFlightStats } from './core/stats.js';
 import { writeOtlpFile, readOtlpFile } from './core/otlp.js';
 import { detectAnomalies } from './core/anomalies.js';
-import { compareMultipleFlights } from './core/multi_compare.js';
+import {
+  compareMultipleFlights,
+  evaluateRegressionGate,
+  formatCompareSummaryMarkdown
+} from './core/multi_compare.js';
 import { writeFlightReportFile } from './core/report_exporter.js';
+import { createOtlpReceiver, DEFAULT_MAX_BODY_BYTES, isLoopbackHost } from './core/otlp_receiver.js';
 import { createServer } from './server.js';
 
 function parseArgs(argv) {
@@ -88,8 +93,9 @@ Commands:
   export-otlp   <flightId|file> --out <file.otlp.json>
   import-otlp   <file.otlp.json> [--title <name>] [--store .agent-blackbox]
   anomalies     <flightId|file> [--json] [--store .agent-blackbox]
-  compare-multi <id1> <id2> [...] [--baseline <id>] [--store .agent-blackbox]
+  compare-multi <id1> <id2> [...] [--baseline <id>] [--fail-on-cost-pct <N>] [--fail-on-latency-pct <N>] [--fail-on-health-drop <pts>] [--summary-md <file|->]
   report        <id1> [id2 ...] --out <report.html> [--theme dark|light] [--title <name>]
+  otlp-serve    [--port 4318] [--host 127.0.0.1] [--max-bytes 5242880] [--persist --store .agent-blackbox] [--allow-non-loopback]
 
 Global options:
   --store <dir>   Local step store directory (default: ./.agent-blackbox)
@@ -333,11 +339,82 @@ async function main() {
     if (positionals.length < 2) {
       throw new Error('compare-multi requires at least 2 flight IDs or JSON paths.');
     }
+    const parseThresholdFlag = (flagName) => {
+      if (!(flagName in flags)) return undefined;
+      const raw = flags[flagName];
+      if (typeof raw !== 'string' || !raw.trim()) {
+        throw new Error(`Missing or invalid numeric value for --${flagName}.`);
+      }
+      const num = Number(raw);
+      if (!Number.isFinite(num) || num < 0) {
+        throw new Error(`Invalid --${flagName} "${raw}". Expected non-negative number.`);
+      }
+      return num;
+    };
+
+    const maxCostPct = parseThresholdFlag('fail-on-cost-pct');
+    const maxLatencyPct = parseThresholdFlag('fail-on-latency-pct');
+    const maxHealthDrop = parseThresholdFlag('fail-on-health-drop');
+    const hasGate = maxCostPct !== undefined || maxLatencyPct !== undefined || maxHealthDrop !== undefined;
+
     const flights = positionals.map((t) => loadFlightOrFile(t, store));
     const result = compareMultipleFlights(flights, {
       baselineId: typeof flags.baseline === 'string' ? flags.baseline : undefined
     });
-    console.log(JSON.stringify(result, null, 2));
+    const gate = hasGate
+      ? evaluateRegressionGate(result, { maxCostPct, maxLatencyPct, maxHealthDrop })
+      : null;
+
+    if (typeof flags['summary-md'] === 'string') {
+      const md = formatCompareSummaryMarkdown(result, gate);
+      if (flags['summary-md'] === '-') {
+        process.stdout.write(md);
+      } else {
+        const outAbs = atomicWriteFileSync(path.resolve(flags['summary-md']), md);
+        console.error(`[compare-multi] Wrote Markdown summary -> ${outAbs}`);
+      }
+    } else if (flags['summary-md'] === true) {
+      throw new Error('Missing output path for --summary-md <file|->.');
+    }
+
+    if (flags['summary-md'] !== '-') {
+      console.log(JSON.stringify(gate ? { ...result, gate } : result, null, 2));
+    }
+    if (gate && !gate.passed) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (command === 'otlp-serve') {
+    const rawPort = typeof flags.port === 'string' ? flags.port : '4318';
+    const port = Number(rawPort);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error(`Invalid port "${rawPort}". Expected integer in 1..65535.`);
+    }
+    const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
+    if (!isLoopbackHost(host) && !flags['allow-non-loopback']) {
+      throw new Error(
+        `Refusing non-loopback bind host "${host}". Use 127.0.0.1/localhost/::1 or pass --allow-non-loopback explicitly.`
+      );
+    }
+    const rawMaxBytes = typeof flags['max-bytes'] === 'string' ? flags['max-bytes'] : String(DEFAULT_MAX_BODY_BYTES);
+    const maxBodyBytes = Number(rawMaxBytes);
+    if (!Number.isInteger(maxBodyBytes) || maxBodyBytes < 1) {
+      throw new Error(`Invalid --max-bytes "${rawMaxBytes}". Expected positive integer.`);
+    }
+    const dryRun = !flags.persist;
+    const server = createOtlpReceiver({
+      dryRun,
+      storeDir: store.rootDir,
+      maxBodyBytes
+    });
+    server.listen(port, host, () => {
+      console.log(
+        `agent-blackbox OTLP/HTTP receiver (${dryRun ? 'dry-run' : 'persist'}) listening on http://${host}:${port}/v1/traces`
+      );
+      console.log(`Health: http://${host}:${port}/health | Max body: ${maxBodyBytes} bytes`);
+    });
     return;
   }
 

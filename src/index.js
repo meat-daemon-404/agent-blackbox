@@ -65,8 +65,16 @@ export {
   estimateBranchCostUsd,
   computeParetoFrontier,
   buildBranchScatterPoints,
-  compareMultipleFlights
+  compareMultipleFlights,
+  evaluateRegressionGate,
+  formatCompareSummaryMarkdown
 } from './core/multi_compare.js';
+
+export {
+  DEFAULT_MAX_BODY_BYTES,
+  isLoopbackHost,
+  createOtlpReceiver
+} from './core/otlp_receiver.js';
 
 export {
   exportFlightReportHtml,

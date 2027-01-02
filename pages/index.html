@@ -453,7 +453,7 @@
       <a class="brand" href="./">
         <span class="mark">AB</span>
         <span>agent-blackbox</span>
-        <span class="ver">v3.1.0</span>
+        <span class="ver">v3.2.0</span>
       </a>
       <div class="nav-actions">
         <button class="btn sm" id="lang-btn" type="button">中文</button>
@@ -463,7 +463,7 @@
     </nav>
 
     <section class="hero">
-      <span class="eyebrow" data-i18n="eyebrow">0 NPM DEPS · 0 CDNS · 71/71 TESTS GREEN · SHA-256 VERIFIED</span>
+      <span class="eyebrow" data-i18n="eyebrow">0 NPM DEPS · 0 CDNS · 83/83 TESTS GREEN · SHA-256 VERIFIED</span>
       <h1 data-i18n="heroTitle">Flight recorder &amp; time-forking replay for coding agents.</h1>
       <p class="lead" data-i18n="heroLead">
         Record every agent step in a tamper-evident SHA-256 hash chain, fork any trace at step N to compare alternate fixes, scrub secrets automatically, bridge OpenTelemetry OTLP/JSON, and ship standalone offline replays.
@@ -500,7 +500,7 @@
       </div>
       <div class="kpi">
         <div class="k-lbl" data-i18n="k4Lbl">Automated Suite</div>
-        <div class="k-val">71/71</div>
+        <div class="k-val">83/83</div>
         <div class="k-sub" data-i18n="k4Sub">Node 20 &amp; 24 CI green</div>
       </div>
     </section>
@@ -599,12 +599,14 @@ node src/cli.js demo --export artifacts
 node src/cli.js serve --port 4747
 node src/cli.js anomalies auth-refresh-race-debug --fail-on-critical
 node src/cli.js export-otlp auth-refresh-race-debug --out trace.otlp.json
+node src/cli.js otlp-serve --port 4318
+node src/cli.js compare-multi auth-refresh-race-debug sql-nplus1-refactor --fail-on-cost-pct 15 --summary-md summary.md
 node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out report.html
 node scripts/bench-trace.mjs --lines 5000 --format generic</code></pre>
     </div>
 
     <footer class="footer">
-      <span>agent-blackbox v3.1.0 · MIT License · zero external CDNs</span>
+      <span>agent-blackbox v3.2.0 · MIT License · zero external CDNs</span>
       <span>
         <a href="https://github.com/meat-daemon-404/agent-blackbox" rel="noopener">Source</a> ·
         <a href="https://github.com/meat-daemon-404/agent-blackbox/actions" rel="noopener">CI Actions</a> ·
@@ -625,7 +627,7 @@ node scripts/bench-trace.mjs --lines 5000 --format generic</code></pre>
 
       const I18N = {
         en: {
-          eyebrow: '0 NPM DEPS · 0 CDNS · 71/71 TESTS GREEN · SHA-256 VERIFIED',
+          eyebrow: '0 NPM DEPS · 0 CDNS · 83/83 TESTS GREEN · SHA-256 VERIFIED',
           heroTitle: 'Flight recorder & time-forking replay for coding agents.',
           heroLead: 'Record every agent step in a tamper-evident SHA-256 hash chain, fork any trace at step N to compare alternate fixes, scrub secrets automatically, bridge OpenTelemetry OTLP/JSON, and ship standalone offline replays.',
           ctaReplay: 'Open Auth-Refresh Replay',
@@ -667,7 +669,7 @@ node scripts/bench-trace.mjs --lines 5000 --format generic</code></pre>
           cliSub: 'Zero npm install · Node.js >= 20'
         },
         zh: {
-          eyebrow: '零 NPM 依赖 · 零外部 CDN · 71/71 测试全绿 · SHA-256 链校验',
+          eyebrow: '零 NPM 依赖 · 零外部 CDN · 83/83 测试全绿 · SHA-256 链校验',
           heroTitle: '面向编程智能体的飞行记录仪与时间分叉回放台。',
           heroLead: '将每一步智能体动作写入可验证的 SHA-256 哈希链，在任意第 N 步分叉测试替代方案，自动脱敏密钥凭证，双向桥接 OpenTelemetry OTLP/JSON，并导出零依赖离线回放报告。',
           ctaReplay: '打开 401 竞态回放',

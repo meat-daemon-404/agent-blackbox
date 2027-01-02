@@ -39,10 +39,14 @@ Record coding-agent sessions as SHA-256 content-addressed step chains, **fork an
 - **Automated Anomaly & Regression Detector (`src/core/anomalies.js`)**
   - Deterministic checks for `repeated_tool_loop`, `token_spike`, `latency_spike`, `cost_regression`, `error_cascade`, `excessive_retries`, `empty_or_stalled_step`, and `unredacted_secret_exposure`
   - Computes severity breakdown, actionable recommendations, and overall `healthScore` (`0–100`)
-- **Multi-Trace Comparison, Pareto Frontier & Zero-CDN HTML Report (`src/core/multi_compare.js`, `src/core/report_exporter.js`)**
-  - Compares `2..N` flights across outcome, health score, tokens, estimated USD cost, P50/P95 latency, tool call matrix, and baseline deltas
+- **Multi-Trace Comparison, Pareto Frontier, CI Regression Gate & Zero-CDN HTML Report (`src/core/multi_compare.js`, `src/core/report_exporter.js`)**
+  - Compares `2..N` flights across outcome, health score, tokens, estimated USD cost, P50/P95 latency, tool call matrix, and baseline deltas (incl. `costDeltaPct`)
+  - CI regression gate (`evaluateRegressionGate` + `formatCompareSummaryMarkdown`): fails non-zero on `--fail-on-cost-pct`, `--fail-on-latency-pct`, and `--fail-on-health-drop`, and emits `$GITHUB_STEP_SUMMARY`-ready Markdown via `--summary-md <file|->`
   - Computes non-dominated **Cost-vs-Latency Pareto frontier** (`computeParetoFrontier`, `buildBranchScatterPoints`) across all branches, active branches, and passing branches
   - Exports single-file, redacted, zero-CDN interactive `.html` observability reports (v3.1) with interactive Pareto SVG scatter chart, scope toggles (`All Branches` / `Active Only` / `Pass Only`), inline SVG bar/severity charts, and filterable anomaly tables
+- **OTLP/HTTP Loopback Receiver Dry-Run Mode (`src/core/otlp_receiver.js`)**
+  - `node src/cli.js otlp-serve --port 4318` binds strictly to loopback (`127.0.0.1`/`localhost`/`::1`, refusing non-loopback hosts unless `--allow-non-loopback` is passed)
+  - Accepts `POST /v1/traces` (`application/json`, `415` on protobuf), enforces hard body byte cap (`413`), scrubs secrets strictly before accepting (`422` on residual secrets), exposes `/health` & `/v1/receipts`, and defaults to `dry-run` (zero disk writes unless `--persist` is set)
 - **Local Workbench Server & CLI (`src/server.js`, `src/cli.js`, `public/`)**
   - Pure `node:http` REST API + zero-CDN SPA workbench to browse flights, record steps live, import JSONL, fork at any step, inspect redactions, and export `.agentcast.html`
 
@@ -72,11 +76,12 @@ node src/cli.js export auth-refresh-race-debug --out artifacts/my-flight.agentca
 # 6. Scrub secrets directly from a transcript file
 node src/cli.js redact raw-session.jsonl --out safe-session.jsonl
 
-# 7. v3.0 OpenTelemetry OTLP bridge, anomaly audit, multi-trace compare & HTML report
+# 7. v3.2 OpenTelemetry OTLP bridge, loopback receiver, anomaly audit, CI regression gate & HTML report
 node src/cli.js export-otlp auth-refresh-race-debug --out artifacts/auth-refresh-demo.otlp.json
 node src/cli.js import-otlp artifacts/auth-refresh-demo.otlp.json --id imported-otlp
+node src/cli.js otlp-serve --port 4318
 node src/cli.js anomalies auth-refresh-race-debug --fail-on-critical
-node src/cli.js compare-multi auth-refresh-race-debug sql-nplus1-refactor
+node src/cli.js compare-multi auth-refresh-race-debug sql-nplus1-refactor --baseline sql-nplus1-refactor --fail-on-cost-pct 15 --fail-on-latency-pct 20 --fail-on-health-drop 10 --summary-md summary.md
 node src/cli.js report auth-refresh-race-debug sql-nplus1-refactor --out artifacts/multi-flight-report.html
 ```
 
@@ -108,7 +113,7 @@ node scripts/bench-trace.mjs --lines 5000 --format generic
 - **Resilient JSONL imports**: Supports UTF-8 BOM, optional `{ skipInvalidLines: true }` for truncated transcripts, and true streaming line-by-line ingestion via `importJsonlStream`.
 - **Measured throughput (`node scripts/bench.mjs`, 500 steps)**: ~`17,659 steps/s` record, `4.18 ms` SHA-256 chain verify, `20.71 ms` 500-secret redaction, `3.69 ms` `.agentcast.html` export.
 - **Streaming trace benchmark (`node scripts/bench-trace.mjs --lines 5000`)**: `4,637 lines/s` (`1.18 MB/s`, `8.87 MB` heap delta, `72 MB` RSS) ingest, `131,001 steps/s` SHA-256 verify, `200` secrets scrubbed (`161.15 ms`), `4`-branch Pareto frontier (`9.03 ms`).
-- **Automated suite**: `71/71` `node --test` tests passing (Node 20 & 24 CI green).
+- **Automated suite**: `83/83` `node --test` tests passing (Node 20 & 24 CI green).
 
 ---
 
@@ -117,7 +122,7 @@ node scripts/bench-trace.mjs --lines 5000 --format generic
 ```
 src/
   index.js                 Public ESM library exports
-  cli.js                   CLI: record | fork | export | redact | serve | demo | list | verify | stats | export-otlp | import-otlp | anomalies | compare-multi | report
+  cli.js                   CLI: record | fork | export | redact | serve | demo | list | verify | stats | export-otlp | import-otlp | otlp-serve | anomalies | compare-multi | report
   server.js                Zero-dependency HTTP REST API + static UI server
   core/
     redactor.js            16-rule secret scrubber + residual scanner
@@ -125,6 +130,7 @@ src/
     forker.js              Time-forking engine & branch comparison diff analyzer
     stats.js               flight_stats & waterfall span analytics (P50/P95, fork depth, tools)
     otlp.js                OpenTelemetry OTLP/JSON importer/exporter (GenAI attrs, redacted)
+    otlp_receiver.js       Loopback OTLP/HTTP JSON receiver (dry-run default, size & secret guards)
     anomalies.js           Loop, spike, error-cascade, cost-regression & secret detector
     multi_compare.js       2..N flight comparison matrix, USD cost model & ranking scorecard
     report_exporter.js     Zero-CDN single-file interactive HTML flight report exporter

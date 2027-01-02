@@ -215,6 +215,12 @@ export function compareMultipleFlights(flights, options = {}) {
     const latencyDeltaMs = e.totalLatencyMs - baseline.totalLatencyMs;
     const latencyDeltaPct = baseline.totalLatencyMs > 0 ? Number(((latencyDeltaMs / baseline.totalLatencyMs) * 100).toFixed(1)) : 0;
     const costDeltaUsd = Number((e.estimatedCostUsd - baseline.estimatedCostUsd).toFixed(5));
+    const costDeltaPct =
+      baseline.estimatedCostUsd > 0
+        ? Number(((costDeltaUsd / baseline.estimatedCostUsd) * 100).toFixed(1))
+        : e.estimatedCostUsd > 0
+          ? 100
+          : 0;
     return {
       ...e,
       isBaseline: e.flightId === baseline.flightId,
@@ -225,6 +231,7 @@ export function compareMultipleFlights(flights, options = {}) {
         latencyMs: latencyDeltaMs,
         latencyDeltaPct,
         costUsd: costDeltaUsd,
+        costDeltaPct,
         healthScore: e.healthScore - baseline.healthScore
       }
     };
@@ -302,4 +309,175 @@ export function compareMultipleFlights(flights, options = {}) {
     },
     rows
   };
+}
+
+function validateNonNegThreshold(name, raw) {
+  if (raw === undefined || raw === null) return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new Error(`Invalid ${name} threshold: ${raw}. Expected non-negative finite number.`);
+  }
+  return num;
+}
+
+/**
+ * Evaluates a CI regression gate against a `compareMultipleFlights()` result.
+ * Fails if any non-baseline flight exceeds cost/latency % regression or health drop limits.
+ *
+ * @param {object} comparison
+ * @param {object} [thresholds]
+ * @param {number} [thresholds.maxCostPct] Maximum allowed cost increase % vs baseline.
+ * @param {number} [thresholds.maxLatencyPct] Maximum allowed latency increase % vs baseline.
+ * @param {number} [thresholds.maxHealthDrop] Maximum allowed health score drop (points) vs baseline.
+ */
+export function evaluateRegressionGate(comparison, thresholds = {}) {
+  if (!comparison || !Array.isArray(comparison.rows)) {
+    throw new Error('evaluateRegressionGate requires a valid compareMultipleFlights result.');
+  }
+
+  const maxCostPct = validateNonNegThreshold('maxCostPct', thresholds.maxCostPct);
+  const maxLatencyPct = validateNonNegThreshold('maxLatencyPct', thresholds.maxLatencyPct);
+  const maxHealthDrop = validateNonNegThreshold('maxHealthDrop', thresholds.maxHealthDrop);
+  const evaluated = maxCostPct !== null || maxLatencyPct !== null || maxHealthDrop !== null;
+
+  const baselineRow =
+    comparison.rows.find((r) => r.isBaseline || r.flightId === comparison.baselineFlightId) ||
+    comparison.rows[0];
+  const breaches = [];
+
+  if (evaluated && baselineRow) {
+    for (const row of comparison.rows) {
+      if (row.flightId === baselineRow.flightId) continue;
+      const d = row.deltasVsBaseline || {};
+      const costDeltaPct =
+        typeof d.costDeltaPct === 'number'
+          ? d.costDeltaPct
+          : baselineRow.estimatedCostUsd > 0
+            ? Number((((row.estimatedCostUsd - baselineRow.estimatedCostUsd) / baselineRow.estimatedCostUsd) * 100).toFixed(1))
+            : row.estimatedCostUsd > 0
+              ? 100
+              : 0;
+      const latencyDeltaPct =
+        typeof d.latencyDeltaPct === 'number'
+          ? d.latencyDeltaPct
+          : baselineRow.totalLatencyMs > 0
+            ? Number((((row.totalLatencyMs - baselineRow.totalLatencyMs) / baselineRow.totalLatencyMs) * 100).toFixed(1))
+            : row.totalLatencyMs > 0
+              ? 100
+              : 0;
+      const healthDrop = Number((baselineRow.healthScore - row.healthScore).toFixed(1));
+
+      if (maxCostPct !== null && costDeltaPct > maxCostPct) {
+        breaches.push({
+          flightId: row.flightId,
+          metric: 'costPct',
+          actual: costDeltaPct,
+          limit: maxCostPct,
+          baseline: baselineRow.estimatedCostUsd,
+          candidate: row.estimatedCostUsd,
+          message: `${row.flightId}: cost delta +${costDeltaPct}% exceeds limit +${maxCostPct}% ($${baselineRow.estimatedCostUsd.toFixed(5)} -> $${row.estimatedCostUsd.toFixed(5)})`
+        });
+      }
+      if (maxLatencyPct !== null && latencyDeltaPct > maxLatencyPct) {
+        breaches.push({
+          flightId: row.flightId,
+          metric: 'latencyPct',
+          actual: latencyDeltaPct,
+          limit: maxLatencyPct,
+          baseline: baselineRow.totalLatencyMs,
+          candidate: row.totalLatencyMs,
+          message: `${row.flightId}: latency delta +${latencyDeltaPct}% exceeds limit +${maxLatencyPct}% (${baselineRow.totalLatencyMs}ms -> ${row.totalLatencyMs}ms)`
+        });
+      }
+      if (maxHealthDrop !== null && healthDrop > maxHealthDrop) {
+        breaches.push({
+          flightId: row.flightId,
+          metric: 'healthDrop',
+          actual: healthDrop,
+          limit: maxHealthDrop,
+          baseline: baselineRow.healthScore,
+          candidate: row.healthScore,
+          message: `${row.flightId}: health dropped ${healthDrop} pts (${baselineRow.healthScore} -> ${row.healthScore}), exceeding limit ${maxHealthDrop} pts`
+        });
+      }
+    }
+  }
+
+  return {
+    schema: 'agent-blackbox.regression-gate/3.2',
+    evaluated,
+    passed: breaches.length === 0,
+    baselineFlightId: baselineRow ? baselineRow.flightId : null,
+    thresholds: { maxCostPct, maxLatencyPct, maxHealthDrop },
+    breaches
+  };
+}
+
+function fmtSignedPct(v) {
+  const n = Number(v || 0);
+  return `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`;
+}
+
+/**
+ * Formats a `compareMultipleFlights()` result (and optional regression gate)
+ * as a concise GitHub Actions `$GITHUB_STEP_SUMMARY`-ready Markdown report.
+ *
+ * @param {object} comparison
+ * @param {object|null} [gate=null]
+ */
+export function formatCompareSummaryMarkdown(comparison, gate = null) {
+  const lines = [];
+  lines.push('## agent-blackbox Multi-Trace Comparison');
+  lines.push('');
+  lines.push(
+    `- **Baseline**: \`${comparison.baselineFlightId}\` · **Flights**: ${comparison.flightCount} · **Overall Winner**: \`${comparison.winners?.overall || '-'}\``
+  );
+  if (gate && gate.evaluated) {
+    lines.push(
+      `- **Regression Gate**: **${gate.passed ? 'PASS' : 'FAIL'}** (${gate.breaches.length} breach${gate.breaches.length === 1 ? '' : 'es'})`
+    );
+  }
+  lines.push('');
+  lines.push('| Rank | Flight | Branch | Outcome | Health | Tokens | Latency | Est. Cost | Delta vs Baseline |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+
+  const rankMap = new Map((comparison.ranking || []).map((r) => [r.flightId, r.rank]));
+  const sorted = [...(comparison.rows || [])].sort(
+    (a, b) => (rankMap.get(a.flightId) || 999) - (rankMap.get(b.flightId) || 999)
+  );
+
+  for (const r of sorted) {
+    const d = r.deltasVsBaseline || {};
+    const costPct =
+      typeof d.costDeltaPct === 'number' ? d.costDeltaPct : 0;
+    const deltaText = r.isBaseline
+      ? 'baseline'
+      : `cost ${fmtSignedPct(costPct)}, lat ${fmtSignedPct(d.latencyDeltaPct)}, health ${d.healthScore >= 0 ? '+' : ''}${d.healthScore}`;
+    lines.push(
+      `| #${rankMap.get(r.flightId) || '-'} | \`${r.flightId}\` | \`${r.branchId}\` | ${String(r.outcome).toUpperCase()} | ${r.healthScore}/100 | ${Number(r.totalTokens).toLocaleString('en-US')} | ${r.totalLatencyMs}ms | $${Number(r.estimatedCostUsd).toFixed(5)} | ${deltaText} |`
+    );
+  }
+
+  if (comparison.pareto?.allBranchIds?.length) {
+    lines.push('');
+    lines.push(
+      `**Pareto Frontier (cost vs latency)**: ${comparison.pareto.allBranchIds.map((id) => `\`${id}\``).join(', ')}`
+    );
+  }
+
+  if (gate && gate.evaluated) {
+    lines.push('');
+    lines.push('### Regression Gate Details');
+    if (gate.breaches.length === 0) {
+      lines.push('');
+      lines.push('All candidate flights stayed within configured regression limits.');
+    } else {
+      lines.push('');
+      for (const b of gate.breaches) {
+        lines.push(`- **[FAIL]** ${b.message}`);
+      }
+    }
+  }
+
+  return lines.join('\n') + '\n';
 }
